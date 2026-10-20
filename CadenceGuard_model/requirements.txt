@@ -1,0 +1,29 @@
+# AquaGuard Component C - model comparison project
+# Install with:  pip install -r requirements.txt
+# Tested with Python 3.12 (3.10+ should work)
+
+pandas==3.0.2
+numpy==2.4.4
+scikit-learn==1.8.0
+scipy==1.17.1
+matplotlib==3.10.8
+seaborn==0.13.2
+joblib==1.5.3
+
+# Deep learning (CPU is sufficient - see README). Any recent 2.x release works;
+# the default pip wheel is fine, no GPU needed.
+torch>=2.2
+
+# Notebooks (VS Code's Jupyter extension needs a kernel to attach to)
+ipykernel>=6.29
+nbformat>=5.10
+
+# Dashboard
+streamlit>=1.40
+plotly>=5.24
+
+# Production API & Cloud Inference
+fastapi>=0.110.0
+uvicorn>=0.28.0
+pydantic>=2.0.0
+

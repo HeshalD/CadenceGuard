@@ -1,0 +1,41 @@
+{
+  "variant": "variant1",
+  "stage": "stage1_anomaly_detection",
+  "current_pick": "cnn_lstm_ae",
+  "winner": "isolation_forest",
+  "results": {
+    "cnn_lstm_ae": {
+      "precision": 0.8861702127659574,
+      "recall": 1.0,
+      "f1": 0.9396503102086858,
+      "roc_auc": 0.9780580695890216,
+      "training_time_seconds": 34.219369649887085,
+      "n_parameters": 4823,
+      "epochs_run": 40,
+      "inference_latency_ms_per_window": 0.01252575438151988,
+      "threshold": 0.6238462924957275
+    },
+    "lstm_ae": {
+      "precision": 0.8786919831223629,
+      "recall": 1.0,
+      "f1": 0.93542953396968,
+      "roc_auc": 0.9772911860161855,
+      "training_time_seconds": 26.709381818771362,
+      "n_parameters": 3895,
+      "epochs_run": 40,
+      "inference_latency_ms_per_window": 0.01041233077529789,
+      "threshold": 0.6121808290481567
+    },
+    "isolation_forest": {
+      "precision": 0.9123767798466593,
+      "recall": 1.0,
+      "f1": 0.9541809851088202,
+      "roc_auc": 0.9772911860161855,
+      "training_time_seconds": 1.7067813873291016,
+      "n_parameters": 24660,
+      "epochs_run": null,
+      "inference_latency_ms_per_window": 0.052031488513629695,
+      "threshold": 0.45722713318323516
+    }
+  }
+}

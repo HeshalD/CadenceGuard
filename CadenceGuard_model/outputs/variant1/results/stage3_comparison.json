@@ -1,0 +1,197 @@
+{
+  "variant": "variant1",
+  "stage": "stage3_failure_mode_classification",
+  "current_pick": "shared_multitask",
+  "winner": "separate_classifier",
+  "results": {
+    "shared_multitask": {
+      "accuracy": 0.75,
+      "f1_macro": 0.6,
+      "confusion_matrix": [
+        [
+          301,
+          0,
+          0
+        ],
+        [
+          0,
+          602,
+          0
+        ],
+        [
+          0,
+          301,
+          0
+        ]
+      ],
+      "labels": [
+        "Normal",
+        "Mechanical",
+        "Chemical"
+      ],
+      "report": {
+        "Normal": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 301.0
+        },
+        "Mechanical": {
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1-score": 0.8,
+          "support": 602.0
+        },
+        "Chemical": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 301.0
+        },
+        "accuracy": 0.75,
+        "macro avg": {
+          "precision": 0.5555555555555555,
+          "recall": 0.6666666666666666,
+          "f1-score": 0.6,
+          "support": 1204.0
+        },
+        "weighted avg": {
+          "precision": 0.5833333333333333,
+          "recall": 0.75,
+          "f1-score": 0.65,
+          "support": 1204.0
+        }
+      },
+      "training_time_seconds": 12.637827396392822,
+      "n_parameters": 2596,
+      "epochs_run": 9,
+      "inference_latency_ms_per_window": 0.017962912520432923
+    },
+    "separate_classifier": {
+      "accuracy": 0.75,
+      "f1_macro": 0.6,
+      "confusion_matrix": [
+        [
+          301,
+          0,
+          0
+        ],
+        [
+          0,
+          602,
+          0
+        ],
+        [
+          0,
+          301,
+          0
+        ]
+      ],
+      "labels": [
+        "Normal",
+        "Mechanical",
+        "Chemical"
+      ],
+      "report": {
+        "Normal": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 301.0
+        },
+        "Mechanical": {
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1-score": 0.8,
+          "support": 602.0
+        },
+        "Chemical": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 301.0
+        },
+        "accuracy": 0.75,
+        "macro avg": {
+          "precision": 0.5555555555555555,
+          "recall": 0.6666666666666666,
+          "f1-score": 0.6,
+          "support": 1204.0
+        },
+        "weighted avg": {
+          "precision": 0.5833333333333333,
+          "recall": 0.75,
+          "f1-score": 0.65,
+          "support": 1204.0
+        }
+      },
+      "training_time_seconds": 7.718236446380615,
+      "n_parameters": 2579,
+      "epochs_run": 8,
+      "inference_latency_ms_per_window": 0.009494036403077253
+    },
+    "random_forest": {
+      "accuracy": 0.75,
+      "f1_macro": 0.6,
+      "confusion_matrix": [
+        [
+          301,
+          0,
+          0
+        ],
+        [
+          0,
+          602,
+          0
+        ],
+        [
+          0,
+          301,
+          0
+        ]
+      ],
+      "labels": [
+        "Normal",
+        "Mechanical",
+        "Chemical"
+      ],
+      "report": {
+        "Normal": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 301.0
+        },
+        "Mechanical": {
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1-score": 0.8,
+          "support": 602.0
+        },
+        "Chemical": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 301.0
+        },
+        "accuracy": 0.75,
+        "macro avg": {
+          "precision": 0.5555555555555555,
+          "recall": 0.6666666666666666,
+          "f1-score": 0.6,
+          "support": 1204.0
+        },
+        "weighted avg": {
+          "precision": 0.5833333333333333,
+          "recall": 0.75,
+          "f1-score": 0.65,
+          "support": 1204.0
+        }
+      },
+      "training_time_seconds": 11.250946044921875,
+      "n_parameters": 356536,
+      "epochs_run": null,
+      "inference_latency_ms_per_window": 0.20410174943283943
+    }
+  }
+}

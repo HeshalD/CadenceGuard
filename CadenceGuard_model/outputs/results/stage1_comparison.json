@@ -1,0 +1,41 @@
+{
+  "variant": "variant3",
+  "stage": "stage1_anomaly_detection",
+  "current_pick": "cnn_lstm_ae",
+  "winner": "lstm_ae",
+  "results": {
+    "cnn_lstm_ae": {
+      "precision": 0.8861702127659574,
+      "recall": 1.0,
+      "f1": 0.9396503102086858,
+      "roc_auc": 0.9961461673618234,
+      "training_time_seconds": 40.772562980651855,
+      "n_parameters": 5863,
+      "epochs_run": 40,
+      "inference_latency_ms_per_window": 0.020080032538734006,
+      "threshold": 0.6075946092605591
+    },
+    "lstm_ae": {
+      "precision": 0.8871139510117146,
+      "recall": 1.0,
+      "f1": 0.9401805869074492,
+      "roc_auc": 0.9959617270088629,
+      "training_time_seconds": 33.58176779747009,
+      "n_parameters": 5191,
+      "epochs_run": 40,
+      "inference_latency_ms_per_window": 0.014795879456952031,
+      "threshold": 0.5852254629135132
+    },
+    "isolation_forest": {
+      "precision": 0.9064200217627857,
+      "recall": 1.0,
+      "f1": 0.9509132420091324,
+      "roc_auc": 0.9595946195189666,
+      "training_time_seconds": 1.1303143501281738,
+      "n_parameters": 20408,
+      "epochs_run": null,
+      "inference_latency_ms_per_window": 0.06233517117674565,
+      "threshold": 0.4553261811622479
+    }
+  }
+}

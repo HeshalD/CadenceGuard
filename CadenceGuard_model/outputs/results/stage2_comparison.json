@@ -1,0 +1,32 @@
+{
+  "variant": "variant3",
+  "stage": "stage2_rul_estimation",
+  "current_pick": "cnn_lstm_reg",
+  "winner": "transformer_reg",
+  "results": {
+    "cnn_lstm_reg": {
+      "rmse": 18.535366825190465,
+      "mae": 16.297834252835905,
+      "training_time_seconds": 10.797858953475952,
+      "n_parameters": 3313,
+      "epochs_run": 8,
+      "inference_latency_ms_per_window": 0.01733868093057592
+    },
+    "gru_reg": {
+      "rmse": 14.978990639892416,
+      "mae": 11.575550600064554,
+      "training_time_seconds": 75.65339589118958,
+      "n_parameters": 1985,
+      "epochs_run": 27,
+      "inference_latency_ms_per_window": 0.01868219470660948
+    },
+    "transformer_reg": {
+      "rmse": 15.254409671631032,
+      "mae": 12.368554563363922,
+      "training_time_seconds": 23.245391368865967,
+      "n_parameters": 2625,
+      "epochs_run": 8,
+      "inference_latency_ms_per_window": 0.022414646803474637
+    }
+  }
+}

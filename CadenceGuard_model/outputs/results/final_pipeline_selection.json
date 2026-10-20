@@ -1,0 +1,35 @@
+{
+  "active_variant": "variant3",
+  "variant_label": "Variant 3 - Fully Fused (A1 + A2 + Weather + Component B features)",
+  "stage1": {
+    "current_pick": "cnn_lstm_ae",
+    "winner": "lstm_ae",
+    "winner_changed": true,
+    "decided_by": "efficiency",
+    "tied_candidates": [
+      "cnn_lstm_ae",
+      "lstm_ae"
+    ]
+  },
+  "stage2": {
+    "current_pick": "cnn_lstm_reg",
+    "winner": "transformer_reg",
+    "winner_changed": true,
+    "decided_by": "efficiency",
+    "tied_candidates": [
+      "gru_reg",
+      "transformer_reg"
+    ]
+  },
+  "stage3": {
+    "current_pick": "shared_multitask",
+    "winner": "random_forest",
+    "winner_changed": true,
+    "decided_by": "efficiency",
+    "tied_candidates": [
+      "shared_multitask",
+      "separate_classifier",
+      "random_forest"
+    ]
+  }
+}

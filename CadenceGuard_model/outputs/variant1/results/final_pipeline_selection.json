@@ -1,0 +1,35 @@
+{
+  "active_variant": "variant1",
+  "variant_label": "Variant 1 - Mechanical Only (A1)",
+  "stage1": {
+    "current_pick": "cnn_lstm_ae",
+    "winner": "isolation_forest",
+    "winner_changed": true,
+    "decided_by": "efficiency",
+    "tied_candidates": [
+      "cnn_lstm_ae",
+      "lstm_ae",
+      "isolation_forest"
+    ]
+  },
+  "stage2": {
+    "current_pick": "cnn_lstm_reg",
+    "winner": "cnn_lstm_reg",
+    "winner_changed": false,
+    "decided_by": "accuracy",
+    "tied_candidates": [
+      "cnn_lstm_reg"
+    ]
+  },
+  "stage3": {
+    "current_pick": "shared_multitask",
+    "winner": "separate_classifier",
+    "winner_changed": true,
+    "decided_by": "efficiency",
+    "tied_candidates": [
+      "shared_multitask",
+      "separate_classifier",
+      "random_forest"
+    ]
+  }
+}
