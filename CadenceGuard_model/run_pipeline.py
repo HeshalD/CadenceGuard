@@ -2,9 +2,9 @@
 """
 Runs the full CadenceGuard / AquaGuard Component C comparative analysis:
 Trains and evaluates all 9 candidate models (3 per stage) across all data variants:
-- Variant 1: Mechanical Only (7 features)
-- Variant 2: Mechanical + Water Quality (12 features)
-- Variant 3: Fully Fused (23 features)
+- Variant 1: Mechanical Only (69 features)
+- Variant 2: Mechanical + Water Quality (116 features)
+- Variant 3: Fully Fused (128 features)
 
 Total of 27 models evaluated, winners selected per stage per variant, cross-variant
 ablation analyzed, and all artifacts written to outputs/ and frontend/data/.
