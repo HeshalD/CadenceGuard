@@ -1,0 +1,9 @@
+# Replace the placeholder handles below with real GitHub usernames.
+/backend/app/components/a1_mechanical/   @heshal-placeholder
+/backend/app/components/a2_water_quality/ @heshal-placeholder
+/backend/app/components/b_fusion/        @masimbula-placeholder
+/backend/app/components/c_prediction/    @sanjana-placeholder
+/frontend/src/modules/a1-mechanical/     @heshal-placeholder
+/frontend/src/modules/a2-water-quality/  @heshal-placeholder
+/frontend/src/modules/b-fusion/          @masimbula-placeholder
+/frontend/src/modules/c-prediction/      @sanjana-placeholder
