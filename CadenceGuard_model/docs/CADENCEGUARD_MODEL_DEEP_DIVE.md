@@ -295,35 +295,35 @@ The entire 27-model suite was trained under identical computational constraints 
 
 ### 5.1 Full 27-Model Evaluation Matrix
 
-| Variant | Stage | Model Architecture | Primary Metric Value | Secondary Metric Value | Training Time (s) | Inference Latency (ms/win) | Model Parameters | Selection Status |
-| :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Variant 1** (69 feat) | **1** | CNN-LSTM Autoencoder | ROC-AUC: 0.9875 | Precision: 0.962 | 38.8s | 2.65 ms | 46,241 | Accuracy Tie |
-| | **1** | **Plain LSTM Autoencoder** | **ROC-AUC: 0.9874** | **Precision: 0.961** | **33.0s** | **2.21 ms** | **44,129** | **SELECTED (Efficiency)** |
-| | **1** | Isolation Forest | ROC-AUC: 0.9572 | Precision: 0.895 | 0.3s | 0.42 ms | 100 trees | Defeated (Accuracy) |
-| | **2** | **CNN-LSTM Regressor** | **RMSE: 15.74 d** | **MAE: 11.23 d** | **7.6s** | **1.45 ms** | **24,193** | **SELECTED (Accuracy)** |
-| | **2** | GRU Regressor | RMSE: 17.65 d | MAE: 12.35 d | 7.9s | 1.12 ms | 28,417 | Defeated (Accuracy) |
-| | **2** | Transformer Regressor | RMSE: 17.75 d | MAE: 13.06 d | 20.3s | 2.89 ms | 68,929 | Defeated (Accuracy) |
-| | **3** | Shared Multi-Task | Macro-F1: 0.6000 | Accuracy: 66.7% | 7.8s | 1.62 ms | 25,221 | Accuracy Tie |
-| | **3** | **Separate Classifier** | **Macro-F1: 0.6000** | **Accuracy: 66.7%** | **7.4s** | **1.41 ms** | **24,451** | **SELECTED (Efficiency)** |
-| | **3** | Random Forest | Macro-F1: 0.6000 | Accuracy: 66.7% | 0.8s | 0.38 ms | 100 trees | Baseline |
-| **Variant 2** (116 feat) | **1** | CNN-LSTM Autoencoder | ROC-AUC: 1.0000 | Precision: 1.000 | 59.6s | 3.42 ms | 78,417 | Accuracy Tie |
-| | **1** | **Plain LSTM Autoencoder** | **ROC-AUC: 1.0000** | **Precision: 1.000** | **50.5s** | **2.88 ms** | **72,113** | **SELECTED (Efficiency)** |
-| | **1** | Isolation Forest | ROC-AUC: 0.9632 | Precision: 0.912 | 0.3s | 0.48 ms | 100 trees | Defeated (Accuracy) |
-| | **2** | **CNN-LSTM Regressor** | **RMSE: 13.38 d** | **MAE: 10.42 d** | **23.3s** | **1.78 ms** | **42,881** | **GLOBAL BEST (Accuracy)** |
-| | **2** | GRU Regressor | RMSE: 16.48 d | MAE: 12.44 d | 23.9s | 1.34 ms | 48,193 | Defeated (Accuracy) |
-| | **2** | Transformer Regressor | RMSE: 16.27 d | MAE: 12.01 d | 58.4s | 3.45 ms | 98,433 | Defeated (Accuracy) |
-| | **3** | **Shared Multi-Task** | **Macro-F1: 1.0000** | **Accuracy: 100%** | **22.3s** | **1.81 ms** | **43,907** | **SELECTED (Efficiency)** |
-| | **3** | Separate Classifier | Macro-F1: 1.0000 | Accuracy: 100% | 22.8s | 1.76 ms | 43,139 | Accuracy Tie |
-| | **3** | Random Forest | Macro-F1: 1.0000 | Accuracy: 100% | 1.1s | 0.44 ms | 100 trees | Baseline |
-| **Variant 3** (128 feat) | **1** | CNN-LSTM Autoencoder | ROC-AUC: 0.9999 | Precision: 0.999 | 50.8s | 3.82 ms | 86,225 | Accuracy Tie |
-| | **1** | **Plain LSTM Autoencoder** | **ROC-AUC: 1.0000** | **Precision: 1.000** | **29.0s** | **3.11 ms** | **80,449** | **SELECTED (Efficiency)** |
-| | **1** | Isolation Forest | ROC-AUC: 0.9669 | Precision: 0.924 | 0.4s | 0.52 ms | 100 trees | Defeated (Accuracy) |
-| | **2** | CNN-LSTM Regressor | RMSE: 21.05 d | MAE: 17.76 d | 26.1s | 1.95 ms | 48,225 | Defeated (Accuracy) |
-| | **2** | GRU Regressor | RMSE: 19.74 d | MAE: 16.14 d | 25.8s | 1.48 ms | 54,081 | Defeated (Accuracy) |
-| | **2** | **Transformer Regressor** | **RMSE: 15.65 d** | **MAE: 11.75 d** | **57.3s** | **3.89 ms** | **106,881** | **SELECTED (Accuracy)** |
-| | **3** | Shared Multi-Task | Macro-F1: 1.0000 | Accuracy: 100% | 25.9s | 2.01 ms | 49,251 | Accuracy Tie |
-| | **3** | **Separate Classifier** | **Macro-F1: 1.0000** | **Accuracy: 100%** | **18.0s** | **1.92 ms** | **48,483** | **SELECTED (Efficiency)** |
-| | **3** | Random Forest | Macro-F1: 1.0000 | Accuracy: 100% | 1.3s | 0.49 ms | 100 trees | Baseline |
+| Variant | Stage | Model Architecture | Primary Metric | Primary Score | Secondary Metric Value | Training Time (s) | Inference Latency (ms/win) | Model Parameters | Selection Status |
+| :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Variant 1** (69 feat) | **1** | CNN-LSTM Autoencoder | ROC-AUC | 0.9874 | Precision: 0.8338, Recall: 1.0000 | 50.11 s | 0.0221 ms | 8,853 | Accuracy Tie |
+| | **1** | **Plain LSTM Autoencoder** | **ROC-AUC** | **0.9874** | **Precision: 0.8280, Recall: 1.0000** | **33.02 s** | **0.0260 ms** | **8,917** | **🏆 WINNER (Efficiency)** |
+| | **1** | Isolation Forest | ROC-AUC | 0.9344 | Precision: 0.8686, Recall: 1.0000 | 0.84 s | 0.0624 ms | 24,336 nodes | Defeated (Accuracy) |
+| | **2** | **CNN-LSTM Regressor** | **RMSE** | **15.74 d** | **MAE: 13.85 d** | **7.63 s** | **0.0160 ms** | **5,521** | **🏆 WINNER (Accuracy)** |
+| | **2** | GRU Regressor | RMSE | 18.95 d | MAE: 16.46 d | 24.23 s | 0.0239 ms | 4,193 | Defeated (Accuracy) |
+| | **2** | Transformer Regressor | RMSE | 16.55 d | MAE: 14.34 d | 14.19 s | 0.0148 ms | 3,361 | Defeated (Accuracy) |
+| | **3** | Shared-Encoder Multi-Task | Macro-F1 | 0.6000 | Accuracy: 75.0% | 7.98 s | 0.0143 ms | 5,572 | Accuracy Tie |
+| | **3** | **Separate Single-Task Classifier** | **Macro-F1** | **0.6000** | **Accuracy: 75.0%** | **7.36 s** | **0.0137 ms** | **5,555** | **🏆 WINNER (Efficiency)** |
+| | **3** | Random Forest Classifier | Macro-F1 | 0.6000 | Accuracy: 75.0% | 74.28 s | 0.2429 ms | 235,592 nodes | Baseline |
+| **Variant 2** (116 feat) | **1** | CNN-LSTM Autoencoder | ROC-AUC | 1.0000 | Precision: 0.8372, Recall: 1.0000 | 52.40 s | 0.0733 ms | 11,908 | Accuracy Tie |
+| | **1** | **Plain LSTM Autoencoder** | **ROC-AUC** | **1.0000** | **Precision: 0.8509, Recall: 1.0000** | **50.54 s** | **0.0348 ms** | **12,724** | **🏆 WINNER (Efficiency)** |
+| | **1** | Isolation Forest | ROC-AUC | 0.9716 | Precision: 0.8623, Recall: 1.0000 | 1.07 s | 0.1734 ms | 21,930 nodes | Defeated (Accuracy) |
+| | **2** | **CNN-LSTM Regressor** | **RMSE** | **13.38 d** | **MAE: 11.54 d** | **23.28 s** | **0.0178 ms** | **7,777** | **🏆 GLOBAL BEST (Accuracy)** |
+| | **2** | GRU Regressor | RMSE | 15.44 d | MAE: 11.86 d | 20.28 s | 0.0245 ms | 6,449 | Defeated (Accuracy) |
+| | **2** | Transformer Regressor | RMSE | 17.30 d | MAE: 14.41 d | 17.63 s | 0.0229 ms | 4,113 | Defeated (Accuracy) |
+| | **3** | **Shared-Encoder Multi-Task** | **Macro-F1** | **1.0000** | **Accuracy: 100.0%** | **22.35 s** | **0.0198 ms** | **7,828** | **🏆 WINNER (Efficiency)** |
+| | **3** | Separate Single-Task Classifier | Macro-F1 | 1.0000 | Accuracy: 100.0% | 27.23 s | 0.0177 ms | 7,811 | Accuracy Tie |
+| | **3** | Random Forest Classifier | Macro-F1 | 1.0000 | Accuracy: 100.0% | 63.34 s | 0.2438 ms | 146,982 nodes | Baseline |
+| **Variant 3** (128 feat) | **1** | CNN-LSTM Autoencoder | ROC-AUC | 1.0000 | Precision: 0.8406, Recall: 1.0000 | 53.24 s | 0.0688 ms | 12,688 | Accuracy Tie |
+| | **1** | **Plain LSTM Autoencoder** | **ROC-AUC** | **1.0000** | **Precision: 0.8448, Recall: 1.0000** | **28.97 s** | **0.0383 ms** | **13,696** | **🏆 WINNER (Efficiency)** |
+| | **1** | Isolation Forest | ROC-AUC | 0.9746 | Precision: 0.8579, Recall: 1.0000 | 0.83 s | 0.0620 ms | 22,328 nodes | Defeated (Accuracy) |
+| | **2** | CNN-LSTM Regressor | RMSE | 18.15 d | MAE: 15.43 d | 40.53 s | 0.0222 ms | 8,353 | Defeated (Accuracy) |
+| | **2** | GRU Regressor | RMSE | 22.58 d | MAE: 19.64 d | 89.24 s | 0.0263 ms | 7,025 | Defeated (Accuracy) |
+| | **2** | **Transformer Regressor** | **RMSE** | **15.65 d** | **MAE: 12.48 d** | **57.34 s** | **0.0190 ms** | **4,305** | **🏆 WINNER (Accuracy)** |
+| | **3** | Shared-Encoder Multi-Task | Macro-F1 | 1.0000 | Accuracy: 100.0% | 61.99 s | 0.0200 ms | 8,404 | Accuracy Tie |
+| | **3** | **Separate Single-Task Classifier** | **Macro-F1** | **1.0000** | **Accuracy: 100.0%** | **17.99 s** | **0.0187 ms** | **8,387** | **🏆 WINNER (Efficiency)** |
+| | **3** | Random Forest Classifier | Macro-F1 | 1.0000 | Accuracy: 100.0% | 47.63 s | 0.1941 ms | 142,632 nodes | Baseline |
 
 ---
 
@@ -348,7 +348,7 @@ Variant 2 (Mechanical + Water Quality): [====================] 1.0000  (+0.4000 
 2. **Diagnostic Resolution in Variant 2**:
    * Introducing water quality telemetry (pH, turbidity, conductivity, TDS, and the composite Water Aggression Index) instantly resolves this blindspot, achieving **Macro-F1 = 1.0000** (100% precision and recall across all classes).
 3. **RUL Accuracy Improvement**:
-   * Average Stage 2 RUL RMSE dropped from **17.05 days** in Variant 1 to **15.38 days** in Variant 2 (an improvement of **$-1.71\text{ days}$ or $-10.0\%$**).
+   * Average Stage 2 RUL RMSE dropped from **17.08 days** in Variant 1 to **15.37 days** in Variant 2 (an improvement of **$-1.71\text{ days}$ or $-10.0\%$**).
    * The Variant 2 CNN-LSTM Regressor achieved the lowest absolute RMSE across the entire project at **13.38 days** ($-15.0\%$ error vs. Variant 1).
 
 ---
@@ -359,15 +359,15 @@ Variant 2 (Mechanical + Water Quality): [====================] 1.0000  (+0.4000 
 
 ```
 Average Stage 2 RUL RMSE (Lower is Better):
-Variant 1 (Mechanical Only)          : [=================] 17.05 days
-Variant 2 (Mechanical + Water Quality): [===============] 15.38 days  (Optimal Operational Tier)
-Variant 3 (Fully Fused)              : [==================] 18.81 days  (+22.2% Error Increase)
+Variant 1 (Mechanical Only)          : [=================] 17.08 days
+Variant 2 (Mechanical + Water Quality): [===============] 15.37 days  (Optimal Operational Tier)
+Variant 3 (Fully Fused)              : [==================] 18.79 days  (+22.2% Error Increase)
 ```
 
 1. **The Dimensionality & Noise Trap**:
    * Expanding from Variant 2 (116 features) to Variant 3 (128 features) by adding 4 weather features (`rainfall_mm`, temperature extrema, humidity) and 3 24-hour lag features resulted in **worse RUL estimation across all models**.
-   * Average Stage 2 RMSE jumped from **15.38 days to 18.81 days** (a penalty of **$+3.42\text{ days}$ or $+22.2\%$ higher error**).
-   * For the CNN-LSTM regressor, RMSE degraded severely from **13.38 days to 21.05 days** ($+57.3\%$ error).
+   * Average Stage 2 RMSE jumped from **15.37 days to 18.79 days** (a penalty of **$+3.42\text{ days}$ or $+22.2\%$ higher error**).
+   * For the CNN-LSTM regressor, RMSE degraded from **13.38 days to 18.15 days** ($+35.6\%$ error).
 2. **Root Cause Analysis**:
    * *Phase Shift & Temporal Smoothing*: Rainfall and atmospheric humidity operate on multi-hour to multi-day environmental timescales that do not synchronously reflect instantaneous pump internal stress.
    * *Gradient Dilution*: The deep recurrent backpropagation paths in LSTM and GRU networks were diluted by noisy, slowly moving weather and lag signals, interfering with the high-fidelity mechanical and fluid telemetry.
