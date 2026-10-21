@@ -1,0 +1,94 @@
+#pragma once
+#include <WiFi.h>
+#include <PubSubClient.h>
+
+// Handles WiFi + MQTT connection and reconnection, with authentication,
+// a Last Will, and a persistent session. See Phase 3 notes for details
+// on those three things if you need a refresher.
+//
+// Added for raw capture: publishRaw(), which sends a binary payload
+// directly instead of a String — used for the chunked sensor-data
+// frames, as opposed to the JSON telemetry heartbeat.
+class MqttTransport {
+public:
+    void begin(const char* ssid, const char* password,
+               const char* brokerIp, uint16_t brokerPort,
+               const char* clientId,
+               const char* mqttUser, const char* mqttPass,
+               const char* statusTopic) {
+        _ssid = ssid;
+        _password = password;
+        _brokerIp = brokerIp;
+        _brokerPort = brokerPort;
+        _clientId = clientId;
+        _mqttUser = mqttUser;
+        _mqttPass = mqttPass;
+        _statusTopic = statusTopic;
+
+        _mqtt.setClient(_wifiClient);
+        _mqtt.setServer(_brokerIp, _brokerPort);
+        _mqtt.setBufferSize(4096 + 64); // covers the largest raw chunk
+                                         // (RAW_CHUNK_MAX_PAYLOAD_BYTES)
+                                         // plus a little headroom for
+                                         // MQTT's own framing overhead
+
+        connectWifi();
+    }
+
+    void loop() {
+        if (WiFi.status() != WL_CONNECTED) { connectWifi(); return; }
+        if (!_mqtt.connected()) { connectMqtt(); return; }
+        _mqtt.loop();
+    }
+
+    bool connected() {
+        return WiFi.status() == WL_CONNECTED && _mqtt.connected();
+    }
+
+    bool publish(const char* topic, const String& payload, bool retained = false) {
+        if (!connected()) return false;
+        return _mqtt.publish(topic, (const uint8_t*)payload.c_str(), payload.length(), retained);
+    }
+
+    bool publishRaw(const char* topic, const uint8_t* data, size_t len) {
+        if (!connected()) return false;
+        return _mqtt.publish(topic, data, len, false);
+    }
+
+private:
+    const char* _ssid; const char* _password;
+    const char* _brokerIp; uint16_t _brokerPort;
+    const char* _clientId; const char* _mqttUser; const char* _mqttPass;
+    const char* _statusTopic;
+    WiFiClient _wifiClient;
+    PubSubClient _mqtt;
+    unsigned long _lastWifiAttempt = 0, _lastMqttAttempt = 0;
+
+    void connectWifi() {
+        if (WiFi.status() == WL_CONNECTED) return;
+        if (millis() - _lastWifiAttempt < 3000) return;
+        _lastWifiAttempt = millis();
+        Serial.printf("[WiFi] connecting to %s...\n", _ssid);
+        WiFi.mode(WIFI_STA);
+        WiFi.begin(_ssid, _password);
+    }
+
+    void connectMqtt() {
+        if (WiFi.status() != WL_CONNECTED) return;
+        if (millis() - _lastMqttAttempt < 3000) return;
+        _lastMqttAttempt = millis();
+        Serial.printf("[MQTT] connecting to %s:%d as %s...\n",
+                      _brokerIp, _brokerPort, _mqttUser);
+
+        const char* willMsg = "{\"v\":1,\"status\":\"offline\"}";
+        bool ok = _mqtt.connect(_clientId, _mqttUser, _mqttPass,
+                                 _statusTopic, 1, true, willMsg,
+                                 false /* persistent session */);
+        if (ok) {
+            Serial.println("[MQTT] connected");
+            _mqtt.publish(_statusTopic, "{\"v\":1,\"status\":\"online\"}", true);
+        } else {
+            Serial.printf("[MQTT] connect failed, state=%d\n", _mqtt.state());
+        }
+    }
+};
