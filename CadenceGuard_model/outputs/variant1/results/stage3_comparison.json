@@ -62,10 +62,10 @@
           "support": 1204.0
         }
       },
-      "training_time_seconds": 12.637827396392822,
-      "n_parameters": 2596,
-      "epochs_run": 9,
-      "inference_latency_ms_per_window": 0.017962912520432923
+      "training_time_seconds": 7.978003740310669,
+      "n_parameters": 5572,
+      "epochs_run": 7,
+      "inference_latency_ms_per_window": 0.014342144874243245
     },
     "separate_classifier": {
       "accuracy": 0.75,
@@ -125,10 +125,10 @@
           "support": 1204.0
         }
       },
-      "training_time_seconds": 7.718236446380615,
-      "n_parameters": 2579,
+      "training_time_seconds": 7.360214710235596,
+      "n_parameters": 5555,
       "epochs_run": 8,
-      "inference_latency_ms_per_window": 0.009494036403077253
+      "inference_latency_ms_per_window": 0.013702335547767208
     },
     "random_forest": {
       "accuracy": 0.75,
@@ -188,10 +188,10 @@
           "support": 1204.0
         }
       },
-      "training_time_seconds": 11.250946044921875,
-      "n_parameters": 356536,
+      "training_time_seconds": 74.27941727638245,
+      "n_parameters": 235592,
       "epochs_run": null,
-      "inference_latency_ms_per_window": 0.20410174943283943
+      "inference_latency_ms_per_window": 0.2429021949387864
     }
   }
 }

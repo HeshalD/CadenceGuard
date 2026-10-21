@@ -146,9 +146,9 @@ active_var = st.sidebar.selectbox(
     "Active Dataset Variant",
     options=["variant2", "variant1", "variant3"],
     format_func=lambda x: {
-        "variant1": "Variant 1 - Mechanical Only (7 feat)",
-        "variant2": "Variant 2 - Mech + Water Quality (12 feat)",
-        "variant3": "Variant 3 - Fully Fused (23 feat)",
+        "variant1": f"Variant 1 - Mechanical Only ({len(config.FEATURE_COLS['variant1'])} feat)",
+        "variant2": f"Variant 2 - Mech + Water Quality ({len(config.FEATURE_COLS['variant2'])} feat)",
+        "variant3": f"Variant 3 - Fully Fused ({len(config.FEATURE_COLS['variant3'])} feat)",
     }[x],
     index=0,
 )
@@ -232,64 +232,70 @@ if nav_choice == "🔬 Cross-Variant Ablation Study":
     s3_data = ablation["stage3_comparison"]
     s1_data = ablation["stage1_comparison"]
 
+    v1_lbl = f"V1 (Mechanical, {len(config.FEATURE_COLS['variant1'])} feat)"
+    v2_lbl = f"V2 (Mech + Water, {len(config.FEATURE_COLS['variant2'])} feat)"
+    v3_lbl = f"V3 (Fully Fused, {len(config.FEATURE_COLS['variant3'])} feat)"
+    variant_color_map = {v1_lbl: V1_COLOR, v2_lbl: V2_COLOR, v3_lbl: V3_COLOR}
+
     with tab_c1:
         plot_df_s2 = []
         for m in config.STAGE2_MODELS:
-            plot_df_s2.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": "V1 (Mechanical, 7 feat)", "RMSE": s2_data[m]["v1_rmse"]})
-            plot_df_s2.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": "V2 (Mech + Water, 12 feat)", "RMSE": s2_data[m]["v2_rmse"]})
-            plot_df_s2.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": "V3 (Fully Fused, 23 feat)", "RMSE": s2_data[m]["v3_rmse"]})
+            plot_df_s2.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": v1_lbl, "RMSE": s2_data[m]["v1_rmse"]})
+            plot_df_s2.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": v2_lbl, "RMSE": s2_data[m]["v2_rmse"]})
+            plot_df_s2.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": v3_lbl, "RMSE": s2_data[m]["v3_rmse"]})
         fig_s2 = px.bar(
             pd.DataFrame(plot_df_s2),
             x="Model",
             y="RMSE",
             color="Variant",
             barmode="group",
-            color_discrete_map={"V1 (Mechanical, 7 feat)": V1_COLOR, "V2 (Mech + Water, 12 feat)": V2_COLOR, "V3 (Fully Fused, 23 feat)": V3_COLOR},
+            color_discrete_map=variant_color_map,
             title="Stage 2: RUL Estimation RMSE (Lower is Better)",
         )
         fig_s2.update_layout(yaxis_title="RMSE (days)", height=450)
         st.plotly_chart(fig_s2, use_container_width=True)
-        st.caption("Note how Variant 2 achieves the lowest RMSE across both Transformer and recurrent models.")
+        st.caption("Note how Variant 2 achieves low RMSE across both Transformer and recurrent models.")
 
     with tab_c2:
         plot_df_s3 = []
         for m in config.STAGE3_MODELS:
-            plot_df_s3.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": "V1 (Mechanical, 7 feat)", "Macro-F1": s3_data[m]["v1_macro_f1"]})
-            plot_df_s3.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": "V2 (Mech + Water, 12 feat)", "Macro-F1": s3_data[m]["v2_macro_f1"]})
-            plot_df_s3.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": "V3 (Fully Fused, 23 feat)", "Macro-F1": s3_data[m]["v3_macro_f1"]})
+            plot_df_s3.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": v1_lbl, "Macro-F1": s3_data[m]["v1_macro_f1"]})
+            plot_df_s3.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": v2_lbl, "Macro-F1": s3_data[m]["v2_macro_f1"]})
+            plot_df_s3.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": v3_lbl, "Macro-F1": s3_data[m]["v3_macro_f1"]})
         fig_s3 = px.bar(
             pd.DataFrame(plot_df_s3),
             x="Model",
             y="Macro-F1",
             color="Variant",
             barmode="group",
-            color_discrete_map={"V1 (Mechanical, 7 feat)": V1_COLOR, "V2 (Mech + Water, 12 feat)": V2_COLOR, "V3 (Fully Fused, 23 feat)": V3_COLOR},
+            color_discrete_map=variant_color_map,
             title="Stage 3: Failure-Mode Classification Macro-F1 (Higher is Better)",
         )
         fig_s3.update_layout(yaxis_title="Macro-F1 Score", yaxis_range=[0, 1.1], height=450)
         st.plotly_chart(fig_s3, use_container_width=True)
-        st.caption("Variant 1 plateaus at 0.60 due to inability to detect chemical faults. Variants 2 and 3 reach near-perfect classification.")
+        st.caption("Variant 1 plateaus due to inability to detect chemical faults. Variants 2 and 3 reach high classification accuracy.")
 
     with tab_c3:
         plot_df_s1 = []
         for m in config.STAGE1_MODELS:
-            plot_df_s1.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": "V1 (Mechanical, 7 feat)", "ROC-AUC": s1_data[m]["v1_auc"]})
-            plot_df_s1.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": "V2 (Mech + Water, 12 feat)", "ROC-AUC": s1_data[m]["v2_auc"]})
-            plot_df_s1.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": "V3 (Fully Fused, 23 feat)", "ROC-AUC": s1_data[m]["v3_auc"]})
+            plot_df_s1.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": v1_lbl, "ROC-AUC": s1_data[m]["v1_auc"]})
+            plot_df_s1.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": v2_lbl, "ROC-AUC": s1_data[m]["v2_auc"]})
+            plot_df_s1.append({"Model": config.STAGE_MODEL_LABELS[m], "Variant": v3_lbl, "ROC-AUC": s1_data[m]["v3_auc"]})
         fig_s1 = px.bar(
             pd.DataFrame(plot_df_s1),
             x="Model",
             y="ROC-AUC",
             color="Variant",
             barmode="group",
-            color_discrete_map={"V1 (Mechanical, 7 feat)": V1_COLOR, "V2 (Mech + Water, 12 feat)": V2_COLOR, "V3 (Fully Fused, 23 feat)": V3_COLOR},
+            color_discrete_map=variant_color_map,
             title="Stage 1: Anomaly Detection ROC-AUC",
         )
         fig_s1.update_layout(yaxis_title="ROC-AUC", yaxis_range=[0.9, 1.02], height=450)
         st.plotly_chart(fig_s1, use_container_width=True)
 
     with tab_c4:
-        feat_counts = [7, 12, 23]
+        feat_counts = [len(config.FEATURE_COLS[v]) for v in config.VARIANTS]
+        tick_labels = [f"V{i+1} ({len(config.FEATURE_COLS[v])})" for i, v in enumerate(config.VARIANTS)]
         avg_rmse_pts = [ablation["averages"]["stage2_avg_rmse"][v] for v in config.VARIANTS]
         avg_f1_pts = [ablation["averages"]["stage3_avg_macro_f1"][v] for v in config.VARIANTS]
 
@@ -297,15 +303,15 @@ if nav_choice == "🔬 Cross-Variant Ablation Study":
         with col_dim1:
             fig_r = go.Figure()
             fig_r.add_trace(go.Scatter(x=feat_counts, y=avg_rmse_pts, mode="lines+markers", line=dict(color="#d73027", width=3), marker=dict(size=10)))
-            fig_r.update_layout(title="Feature Count vs Average RUL RMSE (days)", xaxis=dict(tickvals=[7, 12, 23], ticktext=["V1 (7)", "V2 (12)", "V3 (23)"]), yaxis_title="Average RMSE (days)")
+            fig_r.update_layout(title="Feature Count vs Average RUL RMSE (days)", xaxis=dict(tickvals=feat_counts, ticktext=tick_labels), yaxis_title="Average RMSE (days)")
             st.plotly_chart(fig_r, use_container_width=True)
-            st.info("The U-shaped curve demonstrates minimum error at 12 features (Variant 2).")
+            st.info(f"Optimal operational balance achieved around Variant 2 ({feat_counts[1]} features).")
         with col_dim2:
             fig_f = go.Figure()
             fig_f.add_trace(go.Scatter(x=feat_counts, y=avg_f1_pts, mode="lines+markers", line=dict(color="#1a9850", width=3), marker=dict(size=10)))
-            fig_f.update_layout(title="Feature Count vs Failure-Mode Macro-F1", xaxis=dict(tickvals=[7, 12, 23], ticktext=["V1 (7)", "V2 (12)", "V3 (23)"]), yaxis_title="Average Macro-F1")
+            fig_f.update_layout(title="Feature Count vs Failure-Mode Macro-F1", xaxis=dict(tickvals=feat_counts, ticktext=tick_labels), yaxis_title="Average Macro-F1")
             st.plotly_chart(fig_f, use_container_width=True)
-            st.info("Sharp step-jump at 12 features, after which adding 11 more features yields negligible gain (+0.005).")
+            st.info(f"Sharp step-jump at Variant 2 ({feat_counts[1]} features), after which extra features add minimal diagnostic gain.")
 
     # ---------------- Stage Winner Evolution ----------------
     st.markdown("### 🏆 Stage Winner Evolution Across Variants")

@@ -48,55 +48,108 @@ def get_variant_dirs(variant: str = "variant3") -> dict[str, Path]:
     }
 
 
+# ---------------------------------------------------------------------------
+# Feature Column Definitions (Derived from 133-Column Feature Dictionary)
+# ---------------------------------------------------------------------------
+_A1_MECHANICAL_COLS = [
+    # Temperature (1)
+    "temp_c",
+    # Accelerometer X-axis (14)
+    "accel_x_mean", "accel_x_variance", "accel_x_std", "accel_x_skewness", "accel_x_kurtosis",
+    "accel_x_rms", "accel_x_rss", "accel_x_ss", "accel_x_shape_factor", "accel_x_impulse_factor",
+    "accel_x_crest_factor", "accel_x_band_low_energy", "accel_x_band_mid_energy", "accel_x_band_high_energy",
+    # Accelerometer Y-axis (14)
+    "accel_y_mean", "accel_y_variance", "accel_y_std", "accel_y_skewness", "accel_y_kurtosis",
+    "accel_y_rms", "accel_y_rss", "accel_y_ss", "accel_y_shape_factor", "accel_y_impulse_factor",
+    "accel_y_crest_factor", "accel_y_band_low_energy", "accel_y_band_mid_energy", "accel_y_band_high_energy",
+    # Accelerometer Z-axis (14)
+    "accel_z_mean", "accel_z_variance", "accel_z_std", "accel_z_skewness", "accel_z_kurtosis",
+    "accel_z_rms", "accel_z_rss", "accel_z_ss", "accel_z_shape_factor", "accel_z_impulse_factor",
+    "accel_z_crest_factor", "accel_z_band_low_energy", "accel_z_band_mid_energy", "accel_z_band_high_energy",
+    # Acoustic Emission (5)
+    "ae_cps", "ae_threshold_used", "ae_band_low", "ae_band_mid", "ae_band_high",
+    # Microphone Audio (4)
+    "mic_band_low", "mic_band_mid", "mic_band_high", "mic_spectral_centroid_hz",
+    # Current ADC counts (2)
+    "current_rms_raw", "current_mean_raw",
+]
+
+_CORE_MAPPED_COLS = [
+    "vibration",
+    "temperature",
+    "current",
+]
+
+_MECH_ROLLING_COLS = [
+    "vibration_roll_mean_1h", "vibration_roll_std_1h", "vibration_roll_mean_6h", "vibration_roll_std_6h",
+    "temperature_roll_mean_1h", "temperature_roll_std_1h", "temperature_roll_mean_6h", "temperature_roll_std_6h",
+    "current_roll_mean_1h", "current_roll_std_1h", "current_roll_mean_6h", "current_roll_std_6h",
+]
+
+# Variant 1: Mechanical Only (69 features)
+_V1_COLS = _A1_MECHANICAL_COLS + _CORE_MAPPED_COLS + _MECH_ROLLING_COLS
+
+_A2_WATER_QUALITY_COLS = [
+    # Window metadata (2)
+    "window_s", "samples",
+    # Raw ADC and millivolt counts (10)
+    "ph_raw", "ph_mv", "ph_n",
+    "turbidity_raw", "turbidity_mv", "turbidity_n",
+    "tds_raw", "tds_mv", "tds_n",
+    "flow_pulses",
+    # Calibrated physical units (8)
+    "ph", "pH",
+    "turbidity_ntu", "turbidity",
+    "tds_ppm", "tds",
+    "conductivity",
+    "flow_lpm",
+    # Validation and calibration flags (8)
+    "ph_valid", "ph_calibrated",
+    "turbidity_valid", "turbidity_calibrated",
+    "tds_valid", "tds_calibrated",
+    "flow_valid", "flow_calibrated",
+]
+
+_WATER_ROLLING_COLS = [
+    "pH_roll_mean_1h", "pH_roll_std_1h", "pH_roll_mean_6h", "pH_roll_std_6h",
+    "turbidity_roll_mean_1h", "turbidity_roll_std_1h", "turbidity_roll_mean_6h", "turbidity_roll_std_6h",
+    "conductivity_roll_mean_1h", "conductivity_roll_std_1h", "conductivity_roll_mean_6h", "conductivity_roll_std_6h",
+    "tds_roll_mean_1h", "tds_roll_std_1h", "tds_roll_mean_6h", "tds_roll_std_6h",
+]
+
+_WATER_INDEX_COLS = ["water_aggression_index", "wai_available", "wai_components_used"]
+
+# Variant 2: Mechanical + Water Quality (116 features)
+_V2_COLS = _V1_COLS + _A2_WATER_QUALITY_COLS + _WATER_ROLLING_COLS + _WATER_INDEX_COLS
+
+_WEATHER_COLS = [
+    "rainfall_mm",
+    "temperature_max_c",
+    "temperature_min_c",
+    "humidity_mean_pct",
+]
+
+_LAG_COLS = [
+    "rainfall_mm_lag_1d",
+    "pH_lag_1d",
+    "turbidity_lag_1d",
+]
+
+_REMAINING_GROUP8_COLS = [
+    "pump_stress_index",
+    "psi_available",
+    "calibrated_inputs",
+    "placeholder_pump_id",
+    "weather_available",
+]
+
+# Variant 3: Fully Fused (128 features)
+_V3_COLS = _V2_COLS + _WEATHER_COLS + _LAG_COLS + _REMAINING_GROUP8_COLS
+
 FEATURE_COLS = {
-    "variant1": [
-        "vibration_rms_g",
-        "vibration_peak_freq_hz",
-        "temperature_c",
-        "acoustic_level_db",
-        "current_draw_a",
-        "vibration_rms_roll_mean_6h",
-        "vibration_rms_roll_std_6h",
-    ],
-    "variant2": [
-        "vibration_rms_g",
-        "vibration_peak_freq_hz",
-        "temperature_c",
-        "acoustic_level_db",
-        "current_draw_a",
-        "vibration_rms_roll_mean_6h",
-        "vibration_rms_roll_std_6h",
-        "ph",
-        "turbidity_ntu",
-        "conductivity_us_cm",
-        "flow_lmin",
-        "water_aggression_index",
-    ],
-    "variant3": [
-        "vibration_rms_g",
-        "vibration_peak_freq_hz",
-        "temperature_c",
-        "acoustic_level_db",
-        "current_draw_a",
-        "vibration_rms_roll_mean_6h",
-        "vibration_rms_roll_std_6h",
-        "ph",
-        "turbidity_ntu",
-        "conductivity_us_cm",
-        "flow_lmin",
-        "water_aggression_index",
-        "rainfall_mm",
-        "humidity_pct",
-        "turbidity_roll_mean_24h",
-        "ph_roll_mean_24h",
-        "rainfall_lag_24h",
-        "turbidity_lag_6h",
-        "ph_lag_6h",
-        "water_aggression_index_lag_24h",
-        "turbidity_baseline_expected",
-        "turbidity_deviation_from_baseline",
-        "pump_stress_index",
-    ],
+    "variant1": _V1_COLS,
+    "variant2": _V2_COLS,
+    "variant3": _V3_COLS,
 }
 
 VARIANT_LABELS = {

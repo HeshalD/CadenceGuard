@@ -15,15 +15,14 @@
     "current_pick": "cnn_lstm_reg",
     "winner": "transformer_reg",
     "winner_changed": true,
-    "decided_by": "efficiency",
+    "decided_by": "accuracy",
     "tied_candidates": [
-      "gru_reg",
       "transformer_reg"
     ]
   },
   "stage3": {
     "current_pick": "shared_multitask",
-    "winner": "random_forest",
+    "winner": "separate_classifier",
     "winner_changed": true,
     "decided_by": "efficiency",
     "tied_candidates": [

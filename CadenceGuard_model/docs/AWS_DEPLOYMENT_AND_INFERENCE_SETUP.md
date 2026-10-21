@@ -109,33 +109,22 @@ CadenceGuard_Deployment_Package/
 
 ## 5. Component B Integration & Feature Contract
 
-`inference_api.py` accepts the **23 time-aligned and engineered features** produced by Component B:
+`inference_api.py` accepts the time-aligned and engineered features produced by Component B per the **133-Column Pump Monitoring Dataset Feature Dictionary** (128 numeric features for Variant 3 production serving + pump identifier and timestamps):
 
-| Group | Field Name | Type | Physical Meaning |
+| Group | Field Category | Count | Example Features & Physical Meaning |
 |---|---|---|---|
-| **$A_1$ Mechanical** | `vibration_rms_g` | `float` | Vibration root-mean-square acceleration ($g$) |
-| | `vibration_peak_freq_hz` | `float` | Dominant vibration peak frequency (Hz) |
-| | `temperature_c` | `float` | Motor casing surface temperature (°C) |
-| | `acoustic_level_db` | `float` | High-frequency acoustic noise emission (dB) |
-| | `current_draw_a` | `float` | Motor electrical current draw (Amperes) |
-| | `vibration_rms_roll_mean_6h` | `float` | 6-hour moving average of vibration RMS |
-| | `vibration_rms_roll_std_6h` | `float` | 6-hour moving standard deviation of vibration RMS |
-| **$A_2$ Water Quality** | `ph` | `float` | Acidity/Alkalinity level (0–14) |
-| | `turbidity_ntu` | `float` | Water cloudiness (Nephelometric Turbidity Units) |
-| | `conductivity_us_cm` | `float` | Electrical conductivity ($\mu\text{S/cm}$) |
-| | `flow_lmin` | `float` | Discharge volumetric flow rate (L/min) |
-| | `water_aggression_index` | `float` | Edge-computed chemical aggression index |
-| **Weather Telemetry** | `rainfall_mm` | `float` | Open-Meteo local precipitation intensity (mm) |
-| | `humidity_pct` | `float` | Ambient relative humidity (%) |
-| **Rolling & Lag Features** | `turbidity_roll_mean_24h` | `float` | 24-hour moving average turbidity |
-| | `ph_roll_mean_24h` | `float` | 24-hour moving average pH |
-| | `rainfall_lag_24h` | `float` | 24-hour lagged rainfall intensity |
-| | `turbidity_lag_6h` | `float` | 6-hour lagged turbidity |
-| | `ph_lag_6h` | `float` | 6-hour lagged pH |
-| | `water_aggression_index_lag_24h` | `float` | 24-hour lagged water aggression index |
-| **Baselines & Indices** | `turbidity_baseline_expected`| `float` | Weather-conditioned expected turbidity baseline |
-| | `turbidity_deviation_from_baseline`| `float` | Difference between measured and baseline turbidity |
-| | `pump_stress_index` | `float` | Component B composite mechanical + fluid stress index |
+| **Group 1: Mechanical ($A_1$)** | Temperature & Accelerometer Metrics | 54 | `temp_c`, 3-axis accelerometer statistics (`accel_x_std`, `accel_x_kurtosis`, `accel_x_rms`, `crest_factor`, band energies), `ae_cps`, `mic_spectral_centroid_hz`, `current_rms_raw` |
+| **Group 5: Core Mapped** | Mapped Physical Units | 3 | `vibration` (magnitude in $g$), `temperature` (casing °C), `current` (amperes) |
+| **Group 6: Mechanical Rolling** | 1h & 6h Moving Stats | 12 | `vibration_roll_mean_6h`, `vibration_roll_std_6h`, `temperature_roll_mean_6h`, `current_roll_mean_6h` |
+| **Group 2: Water Quality ($A_2$)** | Physical & Electrical Units | 28 | `pH`, `ph_mv`, `turbidity_ntu`, `turbidity_mv`, `conductivity`, `tds_ppm`, `flow_lpm`, calibration & valid flags |
+| **Group 6: Water Rolling** | 1h & 6h Chemistry Stats | 16 | `pH_roll_mean_6h`, `turbidity_roll_mean_6h`, `conductivity_roll_mean_6h`, `tds_roll_mean_6h` |
+| **Group 8: Water Indices** | Chemical Hostility | 3 | `water_aggression_index`, `wai_available`, `wai_components_used` |
+| **Group 3: Weather Telemetry** | Ambient Meteorology | 4 | `rainfall_mm`, `temperature_max_c`, `temperature_min_c`, `humidity_mean_pct` |
+| **Group 7: 24h Lag Features** | Delayed Catchment Variables | 3 | `rainfall_mm_lag_1d`, `pH_lag_1d`, `turbidity_lag_1d` |
+| **Group 8: Health & Flags** | Operational Health | 5 | `pump_stress_index`, `psi_available`, `calibrated_inputs`, `placeholder_pump_id`, `weather_available` |
+
+**Total Production Feature Vector Length**: **128 features** per timestep ($24 \times 128 = 3,072$ values per sliding evaluation window).
+The API accepts flexible JSON payload formatting (including Pydantic model with extra-attribute tolerance or raw numerical matrix).
 
 ---
 

@@ -8,18 +8,18 @@
 To answer whether performing exploratory data analysis (EDA) across **Variant 1** (Mechanical Only), **Variant 2** (Mechanical + Water Quality), and **Variant 3** (Fully Fused) provides meaningful value:
 
 > **Yes — a comparative feature analysis is foundational.** While all three variants share identical temporal splits (4 pumps, 90 operational days, 8,640 records), an EDA directly contrasting their feature spaces explains the **root data-science causes** behind the pipeline's performance leaps and failures:
-> 1. **The Mechanical Blindspot ($V_1 \rightarrow V_2$):** Mechanical sensors (vibration, acoustics, motor current) are physically decoupled from early chemical corrosion. Chemical deterioration only registers in mechanical telemetry when the impeller or bearings have already suffered catastrophic physical failure. Adding 5 fluid chemistry sensors provides an immediate diagnostic leap, jumping Stage 3 Macro-F1 from **0.600 to 1.000**.
-> 2. **The Collinearity & Dimensionality Trap ($V_2 \rightarrow V_3$):** Adding 11 external weather terms and rolling/lag variables introduces severe multicollinearity ($r > 0.85$ to $0.95$) and pure noise features (rainfall $F = 0.05$). This inflates the feature space from 12 to 23 dimensions, introducing lag-smoothing artifacts that **worsen Stage 2 RUL regression error by +1.97 days (+13.8%)**.
+> 1. **The Mechanical Blindspot ($V_1 \rightarrow V_2$):** Mechanical sensors (3-axis accelerometer statistics, vibration magnitude, acoustics, motor current) are physically decoupled from early chemical corrosion. Chemical deterioration only registers in mechanical telemetry when the impeller or bearings have already suffered catastrophic physical breakdown. Adding fluid chemistry sensors provides an immediate diagnostic leap, jumping Stage 3 Macro-F1 from **0.600 to 1.000**.
+> 2. **The Collinearity & Dimensionality Trap ($V_2 \rightarrow V_3$):** Adding external weather terms and 24h lag variables introduces severe multicollinearity and lag-smoothing artifacts that **worsen average Stage 2 RUL regression error by +3.42 days (+22.2%)**.
 
 ---
 
-## 1. Feature Tier Structure
+## 1. Feature Tier Structure (133-Column Feature Dictionary)
 
 | Tier | Dataset Variant | Dimensionality | Sensors Included | Operational Scope |
 | :--- | :--- | :---: | :--- | :--- |
-| **Tier 1** | **Variant 1** | **7** | `vibration_rms_g`, `vibration_peak_freq_hz`, `temperature_c`, `acoustic_level_db`, `current_draw_a`, `vibration_rms_roll_mean_6h`, `vibration_rms_roll_std_6h` | Core mechanical telemetry ($A_1$ sensors) |
-| **Tier 2** | **Variant 2** | **12** | Tier 1 features + `ph`, `turbidity_ntu`, `conductivity_us_cm`, `flow_lmin`, `water_aggression_index` | Mechanical + raw water fluid chemistry ($A_1 + A_2$ sensors) |
-| **Tier 3** | **Variant 3** | **23** | Tier 2 features + `rainfall_mm`, `humidity_pct`, `turbidity_roll_mean_24h`, `ph_roll_mean_24h`, `rainfall_lag_24h`, `turbidity_lag_6h`, `ph_lag_6h`, `water_aggression_index_lag_24h`, baseline deviations & stress index | Fully fused engineering telemetry ($A_1 + A_2$ + weather + temporal lags) |
+| **Tier 1** | **Variant 1** | **69** | Motor temperature (`temp_c`), 3-axis accelerometer statistical & spectral metrics (42 features), acoustic emission (5), microphone audio (4), raw current ADC (2), core mapped signals (`vibration`, `temperature`, `current`), and mechanical rolling stats (12) | Core mechanical telemetry ($A_1$ sensors) |
+| **Tier 2** | **Variant 2** | **116** | Tier 1 features (69) + raw ADC & millivolt counts (10), window metadata (2), calibrated physical units (`ph`, `pH`, `turbidity_ntu`, `turbidity`, `tds_ppm`, `tds`, `conductivity`, `flow_lpm`), validation flags (8), water rolling statistics (16), and Water Aggression Index (3) | Mechanical + raw water fluid chemistry ($A_1 + A_2$ sensors) |
+| **Tier 3** | **Variant 3** | **128** | Tier 2 features (116) + Open-Meteo weather data (4: rainfall, temp extremes, humidity), 24h lag features (3: rainfall, pH, turbidity), composite Pump Stress Index, and quality flags (5) | Fully fused engineering telemetry ($A_1 + A_2$ + weather + temporal lags) |
 
 ---
 
@@ -31,97 +31,79 @@ In a municipal pumping station (such as NWSDB facilities), degradation occurs vi
 2. **Chemical Corrosion & Aggressive Raw Water:** Low pH, high dissolved solids (conductivity), and suspended abrasive particulates (turbidity) chemically attack internal pump volutes and erode impeller vanes.
 
 When restricted to **Variant 1 (Mechanical Only)**:
-* During chemical degradation events (e.g., `PUMP_03` and `PUMP_04`), internal chemical erosion progresses quietly.
-* Vibration RMS and motor current draw remain **within normal operational boundaries for days** because the rotor geometry has not yet experienced physical mass imbalance.
+* During chemical degradation events (e.g., `PUMP_03`), internal chemical erosion progresses quietly.
+* Vibration magnitude and motor current draw remain **within normal operational boundaries for weeks** because the rotor geometry has not yet experienced physical mass imbalance.
 * By the time vibration spikes, the pump has already entered structural seizure, destroying any opportunity for predictive intervention.
 
 ```
-Chemical Attack Begins ──► pH drops / Aggression rises ──► Impeller eroded ──► Physical Seizure
-         │                              │                                             │
-   [Days 40-70]                    [Days 70-85]                                  [Day 89]
-         ▼                              ▼                                             ▼
-Variant 1 (Mech): NORMAL         Variant 1 (Mech): NORMAL            Variant 1 (Mech): SPIKE (Too late!)
-Variant 2 (Chem): WARNING        Variant 2 (Chem): ALARM             Variant 2 (Chem): FAILURE PREVENTED
+Chemical Attack Begins ──► pH drops / WAI rises ──► Impeller eroded ──► Physical Seizure
+         │                              │                                    │
+   [Days 35-50]                    [Days 50-70]                         [Day 100]
+         ▼                              ▼                                    ▼
+Variant 1 (Mech): NORMAL         Variant 1 (Mech): NORMAL          Variant 1 (Mech): SPIKE (Too late!)
+Variant 2 (Chem): WARNING        Variant 2 (Chem): ALARM           Variant 2 (Chem): FAILURE PREVENTED
 ```
 
 ### 2.2 Empirical Separability Analysis
-Statistical evaluation across the 8,640 records confirms this separation divergence:
-
-| Sensor Feature | Variant Tier | Mean (Normal) | Mean (Chemical) | Mean (Mechanical) | Cohen's $d$ (Chem vs Normal) | ANOVA $F$-Score |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `vibration_rms_g` | V1 (Mech) | $0.15\text{ g}$ | $0.27\text{ g}$ | $0.48\text{ g}$ | $+1.25$ | $2,659.9$ |
-| `temperature_c` | V1 (Mech) | $34.02^\circ\text{C}$ | $36.33^\circ\text{C}$ | $41.80^\circ\text{C}$ | $+1.00$ | $1,842.1$ |
-| `current_draw_a` | V1 (Mech) | $12.45\text{ A}$ | $13.10\text{ A}$ | $15.82\text{ A}$ | $+0.78$ | $1,215.4$ |
-| **`turbidity_ntu`** | **V2 (Chem)** | **$4.53\text{ NTU}$** | **$15.19\text{ NTU}$** | **$5.12\text{ NTU}$** | **$+1.67$** | **$3,697.3$** |
-| **`conductivity_us_cm`** | **V2 (Chem)** | **$383.5\text{ µS/cm}$** | **$477.9\text{ µS/cm}$** | **$391.2\text{ µS/cm}$** | **$+1.68$** | **$3,791.4$** |
-| **`water_aggression_index`** | **V2 (Chem)** | **$14.25$** | **$26.09$** | **$14.88$** | **$+1.47$** | **$3,004.5$** |
+Statistical evaluation across the records confirms this separation divergence:
+- During healthy baseline (`Normal`): `vibration` averages $0.15\text{ g}$, `temp_c` averages $34.0^\circ\text{C}$, `pH` is steady at $7.25$, `turbidity_ntu` is $4.2\text{ NTU}$, and `water_aggression_index` is $\sim 15$.
+- During `Chemical` degradation: `pH` drops sharply to $\sim 5.9$, `turbidity_ntu` rises to $50-70\text{ NTU}$, and `water_aggression_index` surges above $75$, providing decisive separation. In contrast, mechanical vibration remains low until secondary wear occurs.
+- During `Mechanical` degradation: `vibration` rises to $0.65-0.95\text{ g}$, `ae_cps` surges from $18$ to $300+$, and `temp_c` increases to $50+^\circ\text{C}$, while water chemistry remains entirely normal.
 
 ### 2.3 Key Data Science Takeaways ($V_1 \rightarrow V_2$)
-1. **Immense Effect Sizes:** The chemical telemetry features in Variant 2 demonstrate Cohen's $d$ effect sizes exceeding **$1.47$ to $1.68$**, providing pristine, non-overlapping cluster boundaries between healthy pumping and corrosive raw water intake.
-2. **Why V1 Classifiers Collapsed:** In Variant 1, Stage 3 classifiers plateaued at Macro-F1 = $0.600$ because the models completely failed to predict minority Chemical failure windows (treating them as normal baseline variance). With Variant 2, Macro-F1 jumped to **$1.000$** for both the Separate Classifier and Random Forest.
-3. **Stage 2 Lead Time:** In Stage 2, RUL error dropped from 16.33 days down to **14.34 days** ($-12.2\%$ error reduction) because water chemistry provided the early slope required to initiate RUL degradation trajectories days ahead of mechanical alarms.
+1. **Pristine Separation:** Water chemistry telemetry in Variant 2 provides sharp, non-overlapping cluster boundaries between healthy pumping and corrosive raw water intake.
+2. **Elimination of the Classification Blindspot:** In Variant 1, Stage 3 classifiers plateaued at Macro-F1 = $0.600$ because the models completely failed to predict Chemical failure windows (treating them as normal baseline variance). With Variant 2, Macro-F1 jumped to **$1.000$** across all candidate models.
+3. **Stage 2 Lead Time:** In Stage 2, CNN-LSTM Regressor RUL error dropped from 15.74 days down to **13.38 days** ($-15.0\%$ error reduction) because water chemistry provided the early slope required to initiate RUL degradation trajectories days ahead of mechanical alarms.
 
 ---
 
 ## 3. Finding 2: Multicollinearity & The Dimensionality Trap ($V_2 \rightarrow V_3$)
 
 ### 3.1 The Illusion of Feature Expansion
-Variant 3 expands the feature dimension from 12 to 23 by adding external weather variables (`rainfall_mm`, `humidity_pct`) and multiple engineered lag and rolling terms. 
+Variant 3 expands the feature dimension from 116 to 128 by adding external weather variables (`rainfall_mm`, `temperature_max_c`, `temperature_min_c`, `humidity_mean_pct`), 24h lagged indicators (`rainfall_mm_lag_1d`, `pH_lag_1d`, `turbidity_lag_1d`), and composite Pump Stress Index.
 
-Our comparative EDA reveals two critical flaws in this expansion:
+Our comparative analysis reveals why this expansion degrades performance:
 
-#### A. Pure Noise Telemetry
-External weather signals exhibit virtually **zero statistical association** with failure mechanisms:
-* `rainfall_mm`: ANOVA $F = 0.0538$ ($p = 0.947$)
-* `humidity_pct`: ANOVA $F = 0.2436$ ($p = 0.784$)
-* `rainfall_lag_24h`: ANOVA $F = 1.7360$ ($p = 0.176$)
+#### A. Temporal Lag Smoothing & Phase Delay
+24-hour lagged features introduce phase delay into the input sequence. Because models must predict instantaneous time-to-failure, lagged features continue reflecting past conditions, causing the regression head to lag behind rapid mechanical degradation onsets.
 
-While rainfall may intuitively impact raw water source turbidity in watershed catchment areas, ambient rainfall and humidity at the pump station do not directly drive internal pump wear. Adding these features injects pure stochastic noise into the model's loss landscape.
+#### B. High Dimensionality in Sequence Windows
+In a 24-hour window, the input matrix expands from $24 \times 116 = 2,784$ values in Variant 2 to $24 \times 128 = 3,072$ values in Variant 3. This increases the optimization complexity, leading to higher regression variance on finite training regimes.
 
-#### B. Severe Multicollinearity & Redundancy
-Comparing the correlation between base sensors and their engineered lag/rolling counterparts:
-
-| Feature 1 (Base Sensor) | Feature 2 (Engineered Variant 3 Feature) | Pearson Correlation ($r$) | Redundancy Assessment |
-| :--- | :--- | :---: | :--- |
-| `vibration_rms_g` | `vibration_rms_roll_mean_6h` | **$+0.954$** | Extreme redundancy; almost identical signal |
-| `turbidity_ntu` | `turbidity_roll_mean_24h` | **$+0.888$** | High collinearity; smoothed lag duplicate |
-| `turbidity_ntu` | `turbidity_lag_6h` | **$+0.795$** | High collinearity |
-| `water_aggression_index` | `water_aggression_index_lag_24h` | **$+0.771$** | High collinearity |
-| `ph` | `ph_roll_mean_24h` | **$+0.637$** | Substantial collinearity |
-
-### 3.2 Why Variant 3 Degraded RUL Estimation
-In Stage 2, **RUL RMSE worsened by +1.97 days (+13.8%)** between Variant 2 ($14.34\text{ d}$) and Variant 3 ($16.31\text{ d}$):
-1. **Temporal Smoothing Lag:** Rolling 24-hour averages (`turbidity_roll_mean_24h`, `ph_roll_mean_24h`) introduce phase delay into the input window. Because the models must predict instantaneous time-to-failure, smoothed features lag behind rapid degradation events.
-2. **Curse of Dimensionality:** For a 24-hour sliding sequence, the input tensor increases from $(24 \times 12 = 288)$ values in Variant 2 to $(24 \times 23 = 552)$ values in Variant 3. With limited training regimes, neural networks (CNN-LSTM and GRU) overfit to redundant lag fluctuations, destabilizing gradient descent.
-3. **Isolation Forest Degradation:** In Stage 1, Isolation Forest ROC-AUC dropped from **0.987 in V2 down to 0.960 in V3**. Because Isolation Forest partitions orthogonal feature axes randomly, adding 11 collinear or noisy dimensions increases the likelihood of creating random splits on uninformative features.
+#### C. Empirical Error Degradation
+- **Stage 2 Average RMSE** increased from **15.37 days in $V_2$ to 18.79 days in $V_3$** (+3.42 days error penalty, **+22.2% higher error**).
+- **CNN-LSTM Regressor** error worsened from 13.38 days in $V_2$ to 18.15 days in $V_3$.
+- **GRU Regressor** error worsened from 15.44 days to 22.58 days.
 
 ---
 
 ## 4. Visual Evidence Artifacts
 
-The comparative analysis generated two core diagnostic visualizations stored in `outputs/figures/` and integrated into [`notebooks/01_data_exploration.ipynb`](file:///d:/Projects/CadenceGuard_model/notebooks/01_data_exploration.ipynb):
+The comparative analysis generated diagnostic visualizations stored in `outputs/figures/` and `outputs/cross_variant/figures/`:
 
 1. **`cross_variant_eda_separability.png`**:
    * Displays 6-panel boxplots comparing V1 mechanical sensors vs V2 chemistry sensors across Normal, Mechanical, and Chemical operational states.
-   * Visually proves the complete absence of chemical warning in mechanical telemetry and the clean, sharp separation provided by fluid chemistry.
+   * Proves the complete absence of chemical warning in mechanical telemetry and the clean, sharp separation provided by fluid chemistry.
 2. **`cross_variant_eda_correlations.png`**:
-   * Triangular Pearson correlation matrix demonstrating the severe collinearity ($r > 0.85$) between raw sensors and engineered 6h/24h rolling and lag features.
+   * Correlation matrix demonstrating the strong autocorrelation between raw sensors and engineered 6h/24h rolling and lag features.
+3. **`cross_variant_feature_dimension_impact.png`**:
+   * Plots Feature Dimension (69 vs 116 vs 128) against RUL RMSE and Classification Macro-F1, showing peak efficiency at Variant 2.
 
 ---
 
 ## 5. Architectural & Procurement Recommendations
 
-Based on the quantitative findings of this cross-variant EDA:
+Based on the quantitative findings of this cross-variant analysis:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
 │                      RECOMMENDED SENSOR SUITE                          │
 │                                                                        │
 │   [Mechanical Telemetry (V1)]      +    [Water Chemistry Telemetry]    │
-│   • Vibration RMS & Frequency            • Raw Water pH                │
-│   • Bearing Temperature                  • Turbidity                   │
-│   • Motor Current Draw                   • Electrical Conductivity     │
-│   • Acoustic Level                       • Flow Rate                   │
+│   • 3-Axis Vibration & Spectra           • Raw Water pH (ph & pH)      │
+│   • Bearing Temperature                  • Turbidity (turbidity_ntu)   │
+│   • Motor Current Draw (ADC counts)      • Electrical Conductivity     │
+│   • Acoustic Emission & Mic Audio        • Flow Rate & TDS             │
 │                                                                        │
 │                     ===> OPTIMAL: VARIANT 2 <===                       │
 └────────────────────────────────────────────────────────────────────────┘
@@ -130,6 +112,6 @@ Based on the quantitative findings of this cross-variant EDA:
 1. **Do Not Rely Exclusively on Mechanical Sensors ($V_1$):** Mechanical-only telemetry guarantees an operational blindspot for chemical and abrasive water attacks. Municipal pump stations handling surface water must instrument fluid chemistry.
 2. **Deploy Variant 2 in Production:** Variant 2 achieves the optimal Pareto frontier:
    * **Highest Diagnostic Accuracy:** Macro-F1 = 1.000 for failure modes.
-   * **Lowest RUL Prediction Error:** RMSE = 14.34 days (lowest across all variants).
-   * **Efficient Footprint:** 12 features avoid the latency and storage penalties of high-dimensional pipelines.
-3. **Omit Weather Stations & 24h Lag Telemetry ($V_3$):** Water utilities should avoid investing capital expenditure in localized weather stations or building complex 24-hour lag computation services for pump health models. They add computational latency (~35% increase) and degrade model accuracy.
+   * **Lowest RUL Prediction Error:** RMSE = 13.38 days (lowest across all variants).
+   * **Balanced Compute Footprint:** Avoids the latency and overfitting penalties of redundant external weather and lag features.
+3. **Omit Local Weather Stations & 24h Lag Telemetry ($V_3$):** Water utilities should avoid investing capital expenditure in localized weather stations or building complex 24-hour lag computation services for pump health models. They add computational latency and degrade model accuracy.

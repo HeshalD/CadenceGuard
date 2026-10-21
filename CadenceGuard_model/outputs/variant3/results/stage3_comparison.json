@@ -2,16 +2,16 @@
   "variant": "variant3",
   "stage": "stage3_failure_mode_classification",
   "current_pick": "shared_multitask",
-  "winner": "random_forest",
+  "winner": "separate_classifier",
   "results": {
     "shared_multitask": {
-      "accuracy": 0.9958471760797342,
-      "f1_macro": 0.9944625194432716,
+      "accuracy": 1.0,
+      "f1_macro": 1.0,
       "confusion_matrix": [
         [
-          296,
+          301,
           0,
-          5
+          0
         ],
         [
           0,
@@ -32,8 +32,8 @@
       "report": {
         "Normal": {
           "precision": 1.0,
-          "recall": 0.9833887043189369,
-          "f1-score": 0.9916247906197655,
+          "recall": 1.0,
+          "f1-score": 1.0,
           "support": 301.0
         },
         "Mechanical": {
@@ -43,38 +43,38 @@
           "support": 602.0
         },
         "Chemical": {
-          "precision": 0.9836601307189542,
+          "precision": 1.0,
           "recall": 1.0,
-          "f1-score": 0.9917627677100495,
+          "f1-score": 1.0,
           "support": 301.0
         },
-        "accuracy": 0.9958471760797342,
+        "accuracy": 1.0,
         "macro avg": {
-          "precision": 0.9945533769063181,
-          "recall": 0.9944629014396457,
-          "f1-score": 0.9944625194432716,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
           "support": 1204.0
         },
         "weighted avg": {
-          "precision": 0.9959150326797386,
-          "recall": 0.9958471760797342,
-          "f1-score": 0.9958468895824538,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
           "support": 1204.0
         }
       },
-      "training_time_seconds": 20.417135000228882,
-      "n_parameters": 3364,
-      "epochs_run": 12,
-      "inference_latency_ms_per_window": 0.01046889908157974
+      "training_time_seconds": 61.98826599121094,
+      "n_parameters": 8404,
+      "epochs_run": 40,
+      "inference_latency_ms_per_window": 0.019961945374278665
     },
     "separate_classifier": {
-      "accuracy": 0.9958471760797342,
-      "f1_macro": 0.9944625194432716,
+      "accuracy": 1.0,
+      "f1_macro": 1.0,
       "confusion_matrix": [
         [
-          296,
+          301,
           0,
-          5
+          0
         ],
         [
           0,
@@ -95,8 +95,8 @@
       "report": {
         "Normal": {
           "precision": 1.0,
-          "recall": 0.9833887043189369,
-          "f1-score": 0.9916247906197655,
+          "recall": 1.0,
+          "f1-score": 1.0,
           "support": 301.0
         },
         "Mechanical": {
@@ -106,29 +106,29 @@
           "support": 602.0
         },
         "Chemical": {
-          "precision": 0.9836601307189542,
+          "precision": 1.0,
           "recall": 1.0,
-          "f1-score": 0.9917627677100495,
+          "f1-score": 1.0,
           "support": 301.0
         },
-        "accuracy": 0.9958471760797342,
+        "accuracy": 1.0,
         "macro avg": {
-          "precision": 0.9945533769063181,
-          "recall": 0.9944629014396457,
-          "f1-score": 0.9944625194432716,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
           "support": 1204.0
         },
         "weighted avg": {
-          "precision": 0.9959150326797386,
-          "recall": 0.9958471760797342,
-          "f1-score": 0.9958468895824538,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
           "support": 1204.0
         }
       },
-      "training_time_seconds": 18.7009437084198,
-      "n_parameters": 3347,
-      "epochs_run": 11,
-      "inference_latency_ms_per_window": 0.01063867000778384
+      "training_time_seconds": 17.99122714996338,
+      "n_parameters": 8387,
+      "epochs_run": 12,
+      "inference_latency_ms_per_window": 0.01871374622399889
     },
     "random_forest": {
       "accuracy": 1.0,
@@ -188,10 +188,10 @@
           "support": 1204.0
         }
       },
-      "training_time_seconds": 18.389065980911255,
-      "n_parameters": 180842,
+      "training_time_seconds": 47.63009071350098,
+      "n_parameters": 142632,
       "epochs_run": null,
-      "inference_latency_ms_per_window": 0.223195632034758
+      "inference_latency_ms_per_window": 0.19407153525621787
     }
   }
 }

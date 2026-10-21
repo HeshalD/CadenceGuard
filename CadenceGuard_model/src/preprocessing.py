@@ -22,12 +22,12 @@ from . import config
 
 def fit_scaler(train_df: pd.DataFrame, feature_cols: list[str]) -> StandardScaler:
     scaler = StandardScaler()
-    scaler.fit(train_df[feature_cols].values)
+    scaler.fit(train_df[feature_cols].astype(float).values)
     return scaler
 
 
 def scale(df: pd.DataFrame, feature_cols: list[str], scaler: StandardScaler) -> np.ndarray:
-    return scaler.transform(df[feature_cols].values)
+    return scaler.transform(df[feature_cols].astype(float).values)
 
 
 def build_windows(

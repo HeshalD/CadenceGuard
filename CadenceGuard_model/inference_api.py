@@ -23,7 +23,9 @@ from typing import Any, Dict, List, Optional
 import joblib
 import numpy as np
 import torch
-from fastapi import FastAPI, HTTPException, Query, status
+# pyrefly: ignore[missing-import]
+from fastapi import FastAPI, HTTPException, status
+# pyrefly: ignore[missing-import]
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -187,54 +189,30 @@ app.add_middleware(
 class ComponentBRecord(BaseModel):
     """
     Single hourly fused record produced by Component B.
-    Contains all 23 Variant 3 features plus optional pump metadata.
+    Contains Variant 3 features plus optional pump metadata.
     """
+    model_config = {"extra": "allow"}
+
     timestamp: Optional[str] = Field(None, description="ISO timestamp of the reading")
     pump_id: Optional[str] = Field("PUMP_01", description="Pump identifier")
 
-    # A1: Mechanical Telemetry
-    vibration_rms_g: float = Field(..., description="Vibration root mean square (g)")
-    vibration_peak_freq_hz: float = Field(..., description="Vibration peak frequency (Hz)")
-    temperature_c: float = Field(..., description="Motor casing temperature (°C)")
-    acoustic_level_db: float = Field(..., description="Acoustic sensor emission (dB)")
-    current_draw_a: float = Field(..., description="Motor current draw (A)")
-    vibration_rms_roll_mean_6h: float = Field(..., description="6-hour rolling mean of vibration RMS")
-    vibration_rms_roll_std_6h: float = Field(..., description="6-hour rolling standard deviation of vibration RMS")
-
-    # A2: Water Quality Telemetry
-    ph: float = Field(..., description="Water pH level (0-14)")
-    turbidity_ntu: float = Field(..., description="Water turbidity (NTU)")
-    conductivity_us_cm: float = Field(..., description="Electrical conductivity (uS/cm)")
-    flow_lmin: float = Field(..., description="Discharge flow rate (L/min)")
-    water_aggression_index: float = Field(..., description="Composite chemical water aggression index")
-
-    # Component B: Weather & Environmental Telemetry
-    rainfall_mm: float = Field(..., description="Station rainfall intensity (mm)")
-    humidity_pct: float = Field(..., description="Ambient relative humidity (%)")
-
-    # Component B: Rolling & Lag Features
-    turbidity_roll_mean_24h: float = Field(..., description="24-hour rolling mean turbidity")
-    ph_roll_mean_24h: float = Field(..., description="24-hour rolling mean pH")
-    rainfall_lag_24h: float = Field(..., description="24-hour lagged rainfall intensity")
-    turbidity_lag_6h: float = Field(..., description="6-hour lagged turbidity")
-    ph_lag_6h: float = Field(..., description="6-hour lagged pH")
-    water_aggression_index_lag_24h: float = Field(..., description="24-hour lagged water aggression index")
-
-    # Component B: Weather-conditioned Baselines & Health Indices
-    turbidity_baseline_expected: float = Field(..., description="Rainfall-conditioned expected turbidity baseline")
-    turbidity_deviation_from_baseline: float = Field(..., description="Deviation from expected turbidity")
-    pump_stress_index: float = Field(..., description="Component B composite pump stress index")
-
     def to_feature_vector(self) -> List[float]:
-        """Extracts the 23 features in the exact ordering expected by the model."""
-        return [getattr(self, col) for col in FEATURE_COLS]
+        """Extracts the features in the exact ordering expected by the model."""
+        res = []
+        extra = getattr(self, "__pydantic_extra__", {}) or {}
+        for col in FEATURE_COLS:
+            val = getattr(self, col, None)
+            if val is None and col in extra:
+                val = extra[col]
+            res.append(float(val) if val is not None else 0.0)
+        return res
 
 
 class WindowPredictionRequest(BaseModel):
     """
     Direct 24-hour window input.
     Can be provided as a list of 24 ComponentBRecord objects, OR
-    as a raw matrix (24 rows x 23 features).
+    as a raw matrix (24 rows x n_features).
     """
     pump_id: str = Field("PUMP_01", description="Identifier for the pump under analysis")
     timestamp: Optional[str] = Field(None, description="Timestamp corresponding to the window's latest timestep")
@@ -244,7 +222,7 @@ class WindowPredictionRequest(BaseModel):
     )
     matrix: Optional[List[List[float]]] = Field(
         None,
-        description="Raw numerical matrix of shape [24, 23] in FEATURE_COLS order",
+        description=f"Raw numerical matrix of shape [24, {len(FEATURE_COLS)}] in FEATURE_COLS order",
     )
 
 

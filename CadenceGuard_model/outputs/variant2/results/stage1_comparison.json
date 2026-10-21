@@ -5,37 +5,37 @@
   "winner": "lstm_ae",
   "results": {
     "cnn_lstm_ae": {
-      "precision": 0.8842887473460722,
+      "precision": 0.8371859296482412,
       "recall": 1.0,
-      "f1": 0.9385915492957746,
-      "roc_auc": 0.9983497442103526,
-      "training_time_seconds": 39.88629961013794,
-      "n_parameters": 5148,
+      "f1": 0.9113785557986871,
+      "roc_auc": 0.9999644062476742,
+      "training_time_seconds": 52.397677183151245,
+      "n_parameters": 11908,
       "epochs_run": 40,
-      "inference_latency_ms_per_window": 0.01650177363145391,
-      "threshold": 0.6131035089492798
+      "inference_latency_ms_per_window": 0.07327787107803496,
+      "threshold": 0.31603777408599854
     },
     "lstm_ae": {
-      "precision": 0.8842887473460722,
+      "precision": 0.8508682328907048,
       "recall": 1.0,
-      "f1": 0.9385915492957746,
-      "roc_auc": 0.9992363522228298,
-      "training_time_seconds": 31.78773808479309,
-      "n_parameters": 4300,
+      "f1": 0.9194260485651214,
+      "roc_auc": 0.9999611704520084,
+      "training_time_seconds": 50.535977363586426,
+      "n_parameters": 12724,
       "epochs_run": 40,
-      "inference_latency_ms_per_window": 0.021842825056310508,
-      "threshold": 0.6093123555183411
+      "inference_latency_ms_per_window": 0.034820201785065404,
+      "threshold": 0.329569548368454
     },
     "isolation_forest": {
-      "precision": 0.903470715835141,
+      "precision": 0.8623188405797102,
       "recall": 1.0,
-      "f1": 0.9492877492877493,
-      "roc_auc": 0.9873286241720408,
-      "training_time_seconds": 1.08518385887146,
-      "n_parameters": 23232,
+      "f1": 0.9260700389105059,
+      "roc_auc": 0.9716447225790585,
+      "training_time_seconds": 1.0735716819763184,
+      "n_parameters": 21930,
       "epochs_run": null,
-      "inference_latency_ms_per_window": 0.061857145886088524,
-      "threshold": 0.44966705764642745
+      "inference_latency_ms_per_window": 0.17335882218573181,
+      "threshold": 0.4381957885538591
     }
   }
 }

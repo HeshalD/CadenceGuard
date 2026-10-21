@@ -5,28 +5,28 @@
   "winner": "cnn_lstm_reg",
   "results": {
     "cnn_lstm_reg": {
-      "rmse": 13.949825547101309,
-      "mae": 10.840189346649321,
-      "training_time_seconds": 7.4589478969573975,
-      "n_parameters": 2545,
-      "epochs_run": 9,
-      "inference_latency_ms_per_window": 0.008107221799831454
+      "rmse": 15.74476425823571,
+      "mae": 13.845093117140454,
+      "training_time_seconds": 7.632810831069946,
+      "n_parameters": 5521,
+      "epochs_run": 7,
+      "inference_latency_ms_per_window": 0.016011867016256846
     },
     "gru_reg": {
-      "rmse": 19.494331878534943,
-      "mae": 16.83342087723488,
-      "training_time_seconds": 43.25037407875061,
-      "n_parameters": 1217,
-      "epochs_run": 21,
-      "inference_latency_ms_per_window": 0.020317527014815793
+      "rmse": 18.947067094105616,
+      "mae": 16.464453063027012,
+      "training_time_seconds": 24.230417490005493,
+      "n_parameters": 4193,
+      "epochs_run": 11,
+      "inference_latency_ms_per_window": 0.02394694162497621
     },
     "transformer_reg": {
-      "rmse": 15.39628263691127,
-      "mae": 13.647038806585774,
-      "training_time_seconds": 20.65536642074585,
-      "n_parameters": 2369,
-      "epochs_run": 8,
-      "inference_latency_ms_per_window": 0.015608562055484268
+      "rmse": 16.54799270690352,
+      "mae": 14.34044901584866,
+      "training_time_seconds": 14.186644554138184,
+      "n_parameters": 3361,
+      "epochs_run": 7,
+      "inference_latency_ms_per_window": 0.014760301490690754
     }
   }
 }

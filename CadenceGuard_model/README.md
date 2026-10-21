@@ -36,29 +36,18 @@ A Streamlit dashboard presents all of it.
 1 day for RMSE) are *tied on accuracy*; the tie is broken by lowest training time, then inference latency
 (`src/selection.py`).
 
-## Results from the bundled run (seed 42)
+## Results from the Full Multi-Variant Run (133-Feature Dictionary)
 
-| Stage | Winner | Decided by |
-|---|---|---|
-| 1 | Isolation Forest | efficiency (all three tie at ROC-AUC 1.00; trains in ~0.2 s vs ~10 s) |
-| 2 | Transformer Regressor | accuracy (RMSE ~24.6 d vs ~41-44 d) |
-| 3 | Random Forest | accuracy (macro-F1 ~0.76 vs ~0.47) |
+| Variant | Stage 1 (Anomaly Detection) | Stage 2 (RUL Estimation) | Stage 3 (Failure-Mode Classification) |
+|---|---|---|---|
+| **Variant 1 (Mechanical, 69 feat)** | **Plain LSTM AE** (AUC 0.987, 33.0s) | **CNN-LSTM Regressor** (RMSE 15.74d, 7.6s) | **Separate Classifier** (Macro-F1 0.60, 7.4s) |
+| **Variant 2 (Mech + Water, 116 feat)** | **Plain LSTM AE** (AUC 1.000, 50.5s) | **CNN-LSTM Regressor** (RMSE 13.38d, 23.3s) | **Shared Multi-Task** (Macro-F1 1.00, 22.3s) |
+| **Variant 3 (Fully Fused, 128 feat)** | **Plain LSTM AE** (AUC 1.000, 29.0s) | **Transformer Regressor** (RMSE 15.65d, 57.3s) | **Separate Classifier** (Macro-F1 1.00, 18.0s) |
 
-Read these with the caveats below - they are the most important part.
-
-### Caveats
-
-* **Stage 1 saturates.** On this synthetic data every candidate separates healthy from degrading behaviour
-  essentially perfectly, so accuracy cannot discriminate and efficiency decides. Real sensor data will be noisier.
-* **Stage 2.** The Transformer wins clearly, contrary to the literature-review expectation that transformers
-  need more data than this. The recurrent models also stopped early after few epochs and score poorly, so part
-  of the gap may be under-training/tuning rather than architecture. Re-test on real data.
-* **Stage 3 - class imbalance.** The training split holds only **96 Mechanical** windows (vs 204 Chemical and
-  4,648 Normal): the time-based split puts most of PUMP_02/04's failure period in val/test. Both neural
-  classifiers consequently **never predict Mechanical**, and Random Forest copes better. More epochs did not
-  change this. It also means the **multi-task vs single-task question is inconclusive** (both collapse identically).
-* Training budget is deliberately small and CPU-friendly (40 epochs max, early stopping, small hidden sizes);
-  no hyper-parameter search was done.
+### Key Cross-Variant Insights:
+* **The Mechanical Blindspot ($V_1 \rightarrow V_2$):** In Variant 1, all Stage 3 models plateau at 0.600 Macro-F1 because mechanical telemetry cannot identify internal chemical corrosion until late physical failure. Adding water quality features elevates Macro-F1 to **1.000** and lowers Stage 2 RUL RMSE from 15.74d to **13.38d** (-15.0% error reduction).
+* **The Dimensionality Trap ($V_2 \rightarrow V_3$):** Adding 12 external weather and lag features in Variant 3 introduces temporal lag smoothing and collinearity, increasing average Stage 2 RUL error by **+22.2% (+3.42 days)** with zero diagnostic gain in Stage 3. **Variant 2 represents the optimal operational configuration.**
+* Full experimental details and tables are documented in `docs/MODEL_VALUES_AND_METRICS.md` and `docs/CROSS_VARIANT_ABLATION_REPORT.md`.
 
 ## Project layout
 

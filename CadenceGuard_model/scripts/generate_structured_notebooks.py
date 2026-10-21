@@ -174,8 +174,8 @@ def create_master_synthesis_notebook():
                   "print('Stage 3 Macro-F1 Change:', f\"{q1['s3_avg_macro_f1_delta']:+.3f}\")\n"
                   "print('Summary finding:', q1['finding_summary'])"),
         md_cell("## 2. Core Data Science Finding: V2 -> V3 (Fully Fused Feature Expansion)\n"
-                "Adding 11 external weather, rolling, and lag features does **not** improve RUL estimation, "
-                "increasing RMSE by +1.97 days (+13.8%) due to lag smoothing and dimensional noise."),
+                "Adding 12 external weather and lag features does **not** improve RUL estimation, "
+                "increasing RMSE by +3.42 days (+22.2%) due to lag smoothing, gradient dilution, and phase shifts."),
         code_cell("q2 = ablation['answers']['question_2_fully_fused_benefit']\n"
                   "print('Question 2 Description:', q2['description'])\n"
                   "print('Stage 2 Average RMSE Change:', f\"{q2['s2_avg_rmse_delta_days']:+.2f} days ({q2['s2_avg_rmse_pct_change']:+.1f}%)\")\n"
@@ -199,8 +199,12 @@ def create_master_synthesis_notebook():
 
 
 if __name__ == "__main__":
-    create_variant_notebooks("variant1", "Variant 1 - Mechanical Only (A1)", 7, "variant1_mechanical_only")
-    create_variant_notebooks("variant2", "Variant 2 - Mechanical + Water Quality (A1 + A2)", 12, "variant2_mechanical_water_quality")
-    create_variant_notebooks("variant3", "Variant 3 - Fully Fused (A1 + A2 + Weather)", 23, "variant3_fully_fused")
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from src import config
+
+    create_variant_notebooks("variant1", config.VARIANT_LABELS["variant1"], len(config.FEATURE_COLS["variant1"]), "variant1_mechanical_only")
+    create_variant_notebooks("variant2", config.VARIANT_LABELS["variant2"], len(config.FEATURE_COLS["variant2"]), "variant2_mechanical_water_quality")
+    create_variant_notebooks("variant3", config.VARIANT_LABELS["variant3"], len(config.FEATURE_COLS["variant3"]), "variant3_fully_fused")
     create_master_synthesis_notebook()
     print("Structured notebooks successfully created in notebooks/!")

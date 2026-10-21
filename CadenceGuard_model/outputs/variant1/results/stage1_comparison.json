@@ -2,40 +2,40 @@
   "variant": "variant1",
   "stage": "stage1_anomaly_detection",
   "current_pick": "cnn_lstm_ae",
-  "winner": "isolation_forest",
+  "winner": "lstm_ae",
   "results": {
     "cnn_lstm_ae": {
-      "precision": 0.8861702127659574,
+      "precision": 0.8338338338338338,
       "recall": 1.0,
-      "f1": 0.9396503102086858,
-      "roc_auc": 0.9780580695890216,
-      "training_time_seconds": 34.219369649887085,
-      "n_parameters": 4823,
+      "f1": 0.9093886462882096,
+      "roc_auc": 0.9873771611070304,
+      "training_time_seconds": 50.10879445075989,
+      "n_parameters": 8853,
       "epochs_run": 40,
-      "inference_latency_ms_per_window": 0.01252575438151988,
-      "threshold": 0.6238462924957275
+      "inference_latency_ms_per_window": 0.02212863691885474,
+      "threshold": 0.2859122157096863
     },
     "lstm_ae": {
-      "precision": 0.8786919831223629,
+      "precision": 0.8280318091451292,
       "recall": 1.0,
-      "f1": 0.93542953396968,
-      "roc_auc": 0.9772911860161855,
-      "training_time_seconds": 26.709381818771362,
-      "n_parameters": 3895,
+      "f1": 0.9059271343121261,
+      "roc_auc": 0.987445112816016,
+      "training_time_seconds": 33.018073320388794,
+      "n_parameters": 8917,
       "epochs_run": 40,
-      "inference_latency_ms_per_window": 0.01041233077529789,
-      "threshold": 0.6121808290481567
+      "inference_latency_ms_per_window": 0.026039638920611848,
+      "threshold": 0.2836127281188965
     },
     "isolation_forest": {
-      "precision": 0.9123767798466593,
+      "precision": 0.8686131386861314,
       "recall": 1.0,
-      "f1": 0.9541809851088202,
-      "roc_auc": 0.9772911860161855,
-      "training_time_seconds": 1.7067813873291016,
-      "n_parameters": 24660,
+      "f1": 0.9296875,
+      "roc_auc": 0.9344298366246767,
+      "training_time_seconds": 0.8423492908477783,
+      "n_parameters": 24336,
       "epochs_run": null,
-      "inference_latency_ms_per_window": 0.052031488513629695,
-      "threshold": 0.45722713318323516
+      "inference_latency_ms_per_window": 0.06243616243533518,
+      "threshold": 0.4471038033950632
     }
   }
 }

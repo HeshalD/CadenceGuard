@@ -3,22 +3,22 @@
   "variant_label": "Variant 1 - Mechanical Only (A1)",
   "stage1": {
     "current_pick": "cnn_lstm_ae",
-    "winner": "isolation_forest",
+    "winner": "lstm_ae",
     "winner_changed": true,
     "decided_by": "efficiency",
     "tied_candidates": [
       "cnn_lstm_ae",
-      "lstm_ae",
-      "isolation_forest"
+      "lstm_ae"
     ]
   },
   "stage2": {
     "current_pick": "cnn_lstm_reg",
     "winner": "cnn_lstm_reg",
     "winner_changed": false,
-    "decided_by": "accuracy",
+    "decided_by": "efficiency",
     "tied_candidates": [
-      "cnn_lstm_reg"
+      "cnn_lstm_reg",
+      "transformer_reg"
     ]
   },
   "stage3": {

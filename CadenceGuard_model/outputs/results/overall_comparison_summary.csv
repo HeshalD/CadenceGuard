@@ -1,10 +1,10 @@
 variant,stage,model,label,is_current_pick,is_winner,primary_metric_name,primary_metric_value,training_time_seconds,n_parameters,inference_latency_ms_per_window
-variant3,Stage 1 - Anomaly Detection,cnn_lstm_ae,CNN-LSTM Autoencoder,True,False,ROC-AUC,0.9961461673618234,40.772562980651855,5863,0.020080032538734006
-variant3,Stage 1 - Anomaly Detection,lstm_ae,Plain LSTM Autoencoder,False,True,ROC-AUC,0.9959617270088629,33.58176779747009,5191,0.014795879456952031
-variant3,Stage 1 - Anomaly Detection,isolation_forest,Isolation Forest,False,False,ROC-AUC,0.9595946195189666,1.1303143501281738,20408,0.06233517117674565
-variant3,Stage 2 - RUL Estimation,cnn_lstm_reg,CNN-LSTM Regressor,True,False,RMSE (days),18.535366825190465,10.797858953475952,3313,0.01733868093057592
-variant3,Stage 2 - RUL Estimation,gru_reg,GRU Regressor,False,False,RMSE (days),14.978990639892416,75.65339589118958,1985,0.01868219470660948
-variant3,Stage 2 - RUL Estimation,transformer_reg,Transformer Regressor,False,True,RMSE (days),15.254409671631032,23.245391368865967,2625,0.022414646803474637
-variant3,Stage 3 - Failure-Mode Classification,shared_multitask,Shared-Encoder Multi-Task (RUL + Classification),True,False,Macro-F1,0.9944625194432716,20.417135000228882,3364,0.01046889908157974
-variant3,Stage 3 - Failure-Mode Classification,separate_classifier,Separate Single-Task Classifier,False,False,Macro-F1,0.9944625194432716,18.7009437084198,3347,0.01063867000778384
-variant3,Stage 3 - Failure-Mode Classification,random_forest,Random Forest Classifier,False,True,Macro-F1,1.0,18.389065980911255,180842,0.223195632034758
+variant3,Stage 1 - Anomaly Detection,cnn_lstm_ae,CNN-LSTM Autoencoder,True,False,ROC-AUC,0.9999579346563423,53.235318422317505,12688,0.0687838920855179
+variant3,Stage 1 - Anomaly Detection,lstm_ae,Plain LSTM Autoencoder,False,True,ROC-AUC,0.9999611704520083,28.968196630477905,13696,0.03831298116301646
+variant3,Stage 1 - Anomaly Detection,isolation_forest,Isolation Forest,False,False,ROC-AUC,0.9745569386784363,0.8294944763183594,22328,0.06198031561715262
+variant3,Stage 2 - RUL Estimation,cnn_lstm_reg,CNN-LSTM Regressor,True,False,RMSE (days),18.154477249728792,40.529776096343994,8353,0.022212994323088348
+variant3,Stage 2 - RUL Estimation,gru_reg,GRU Regressor,False,False,RMSE (days),22.575859826568912,89.23779487609863,7025,0.026311193193708147
+variant3,Stage 2 - RUL Estimation,transformer_reg,Transformer Regressor,False,True,RMSE (days),15.649808717281052,57.339277505874634,4305,0.019049261627535223
+variant3,Stage 3 - Failure-Mode Classification,shared_multitask,Shared-Encoder Multi-Task (RUL + Classification),True,False,Macro-F1,1.0,61.98826599121094,8404,0.019961945374278665
+variant3,Stage 3 - Failure-Mode Classification,separate_classifier,Separate Single-Task Classifier,False,True,Macro-F1,1.0,17.99122714996338,8387,0.01871374622399889
+variant3,Stage 3 - Failure-Mode Classification,random_forest,Random Forest Classifier,False,False,Macro-F1,1.0,47.63009071350098,142632,0.19407153525621787

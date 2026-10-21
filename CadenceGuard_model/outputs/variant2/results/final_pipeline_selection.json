@@ -13,20 +13,20 @@
   },
   "stage2": {
     "current_pick": "cnn_lstm_reg",
-    "winner": "transformer_reg",
-    "winner_changed": true,
-    "decided_by": "efficiency",
+    "winner": "cnn_lstm_reg",
+    "winner_changed": false,
+    "decided_by": "accuracy",
     "tied_candidates": [
-      "gru_reg",
-      "transformer_reg"
+      "cnn_lstm_reg"
     ]
   },
   "stage3": {
     "current_pick": "shared_multitask",
-    "winner": "separate_classifier",
-    "winner_changed": true,
+    "winner": "shared_multitask",
+    "winner_changed": false,
     "decided_by": "efficiency",
     "tied_candidates": [
+      "shared_multitask",
       "separate_classifier",
       "random_forest"
     ]

@@ -35,11 +35,11 @@ env_lag_cols = [c for c in v3_cols if c not in v2_cols]
 # 1. Generate Figure 1: Class Separability across V1 (Mech) vs V2 (Chem)
 fig, axes = plt.subplots(2, 3, figsize=(15, 9))
 features_to_plot = [
-    ("vibration_rms_g", "Vibration RMS (g) [V1 - Mechanical]", axes[0, 0]),
-    ("temperature_c", "Temperature (°C) [V1 - Mechanical]", axes[0, 1]),
-    ("current_draw_a", "Current Draw (A) [V1 - Mechanical]", axes[0, 2]),
-    ("ph", "pH Level [V2 - Chemistry]", axes[1, 0]),
-    ("conductivity_us_cm", "Conductivity (µS/cm) [V2 - Chemistry]", axes[1, 1]),
+    ("vibration", "Vibration Magnitude (g) [V1 - Mechanical]", axes[0, 0]),
+    ("temp_c", "Temperature (°C) [V1 - Mechanical]", axes[0, 1]),
+    ("current_rms_raw", "Current ADC Counts [V1 - Mechanical]", axes[0, 2]),
+    ("pH", "pH Level [V2 - Chemistry]", axes[1, 0]),
+    ("conductivity", "Conductivity (µS/cm) [V2 - Chemistry]", axes[1, 1]),
     ("water_aggression_index", "Water Aggression Index [V2 - Chemistry]", axes[1, 2]),
 ]
 
@@ -60,11 +60,11 @@ print(f"Saved: {sep_fig_path}")
 # 2. Generate Figure 2: Multicollinearity Heatmap of V2 vs V3
 fig, ax = plt.subplots(figsize=(11, 8))
 corr_cols = [
-    "vibration_rms_g", "vibration_rms_roll_mean_6h",
-    "turbidity_ntu", "turbidity_roll_mean_24h", "turbidity_lag_6h",
-    "ph", "ph_roll_mean_24h",
-    "water_aggression_index", "water_aggression_index_lag_24h",
-    "rainfall_mm", "rainfall_lag_24h"
+    "vibration", "vibration_roll_mean_6h",
+    "turbidity_ntu", "turbidity_roll_mean_6h", "turbidity_lag_1d",
+    "pH", "pH_roll_mean_6h", "pH_lag_1d",
+    "water_aggression_index",
+    "rainfall_mm", "rainfall_mm_lag_1d"
 ]
 corr_matrix = df[corr_cols].corr()
 mask = np.triu(np.ones_like(corr_matrix, dtype=bool))
@@ -89,13 +89,13 @@ sec6_md = {
         "## 6. Cross-Variant Feature Comparison (V1 vs V2 vs V3 EDA)\n",
         "\n",
         "This section investigates the **feature spaces of the 3 dataset variants** to explain why model performance differs dramatically across them:\n",
-        "* **Variant 1 (7 Mechanical Features):** Vibration, temperature, acoustics, current draw.\n",
-        "* **Variant 2 (12 Features):** Mechanical + 5 water chemistry sensors (`pH`, `turbidity`, `conductivity`, `flow`, `aggression_index`).\n",
-        "* **Variant 3 (23 Features):** V2 + 11 weather variables (`rainfall`, `humidity`) and rolling/lag engineered features.\n",
+        "* **Variant 1 (69 Mechanical Features):** Motor/bearing temperature, 3-axis accelerometer statistics, acoustic emission, microphone audio, current draw, and rolling mechanical stats.\n",
+        "* **Variant 2 (116 Features):** Mechanical (69) + Water quality sensors (`pH`, `turbidity`, `conductivity`, `tds`, `flow`, ADC counts, calibration flags), water rolling stats, and Water Aggression Index.\n",
+        "* **Variant 3 (128 Features):** V2 (116) + Open-Meteo weather variables (`rainfall`, `humidity`, daily temperature range), 24h lag features, and composite Pump Stress Index.\n",
         "\n",
         "### Key Questions Addressed:\n",
         "1. **Why do Mechanical-Only models fail on Chemical failures?** (Separability analysis)\n",
-        "2. **Why does adding 11 external/lag features in V3 worsen RUL prediction?** (Multicollinearity & noise analysis)"
+        "2. **Why does adding external/lag features in V3 affect RUL prediction?** (Multicollinearity & noise analysis)"
     ]
 }
 
