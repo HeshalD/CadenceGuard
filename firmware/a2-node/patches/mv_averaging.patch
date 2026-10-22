@@ -1,0 +1,45 @@
+--- a/src/sensor_reading.cpp
++++ b/src/sensor_reading.cpp
+@@ -46,21 +46,31 @@
+     );
+ }
+ 
++// Average the raw count AND the millivolt reading over the same
++// ADC_SAMPLE_COUNT samples, so raw and mV describe the same signal.
++// (Previously mV was a single sample taken after the raw average.)
++static void readAnalogAverageWithMv(int pin, int& raw, uint32_t& millivolts) {
++    uint32_t rawTotal = 0;
++    uint32_t mvTotal = 0;
++
++    for (int i = 0; i < ADC_SAMPLE_COUNT; i++) {
++        rawTotal += analogRead(pin);
++        mvTotal += analogReadMilliVolts(pin);
++        delay(2);
++    }
++
++    raw = rawTotal / ADC_SAMPLE_COUNT;
++    millivolts = mvTotal / ADC_SAMPLE_COUNT;
++}
++
+ // Collect raw sensor measurements
+ RawSensorReadings readWaterSensors() {
+     RawSensorReadings readings;
+ 
+-    readings.phRaw = readAnalogAverage(PH_PIN);
+-    readings.phMillivolts = analogReadMilliVolts(PH_PIN);
+-
+-    readings.turbidityRaw =
+-        readAnalogAverage(TURBIDITY_PIN);
+-    readings.turbidityMillivolts =
+-        analogReadMilliVolts(TURBIDITY_PIN);
+-
+-    readings.tdsRaw = readAnalogAverage(TDS_PIN);
+-    readings.tdsMillivolts =
+-        analogReadMilliVolts(TDS_PIN);
++    readAnalogAverageWithMv(PH_PIN, readings.phRaw, readings.phMillivolts);
++    readAnalogAverageWithMv(TURBIDITY_PIN, readings.turbidityRaw,
++                            readings.turbidityMillivolts);
++    readAnalogAverageWithMv(TDS_PIN, readings.tdsRaw, readings.tdsMillivolts);
+ 
+     return readings;
+ }
