@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CadenceGuard — Feature Correlation Heatmaps</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      padding: 24px;
+      background-color: #0d1117;
+      color: #c9d1d9;
+    }
+    h1 {
+      color: #58a6ff;
+      margin-bottom: 6px;
+    }
+    p.subtitle {
+      color: #8b949e;
+      margin-top: 0;
+      margin-bottom: 24px;
+    }
+    .grid {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+    .card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+    .card h2 {
+      color: #f0f6fc;
+      margin-top: 0;
+      font-size: 1.25rem;
+      border-bottom: 1px solid #21262d;
+      padding-bottom: 8px;
+    }
+    .card p {
+      color: #8b949e;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    .img-container {
+      background: #0d1117;
+      border-radius: 6px;
+      padding: 12px;
+      text-align: center;
+      margin-top: 14px;
+      overflow-x: auto;
+    }
+    img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+      border: 1px solid #30363d;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 20px;
+      background: #1f6feb22;
+      color: #58a6ff;
+      border: 1px solid #1f6feb55;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="grid">
+    <div>
+      <span class="badge">AQUAGUARD COMPONENT C</span>
+      <h1>Feature Correlation Heatmaps Gallery</h1>
+      <p class="subtitle">Visual inspection of multicollinearity, cross-channel coupling, and sensor separability across Variants 1, 2, and 3.</p>
+    </div>
+
+    <!-- Overview -->
+    <div class="card">
+      <h2>1. Cross-Variant Overview (Side-by-Side Comparison)</h2>
+      <p>Direct comparison of key representative signals across Variant 1 (Mechanical), Variant 2 (Mechanical + Water Chemistry), and Variant 3 (Fully Fused + Weather/Lags).</p>
+      <div class="img-container">
+        <img src="cross_variant_heatmaps_overview.png" alt="Cross-Variant Overview Heatmap">
+      </div>
+    </div>
+
+    <!-- Variant 1 -->
+    <div class="card">
+      <h2>2. Variant 1: Mechanical Only (69 Features)</h2>
+      <p><b>Key Finding:</b> Strong inter-correlation between 3-axis accelerometer statistics, RMS vibration, and motor current, with complete absence of fluid chemistry sensitivity.</p>
+      <div class="img-container">
+        <img src="variant1_feature_heatmap_key.png" alt="Variant 1 Key Heatmap" style="max-height: 600px;">
+      </div>
+      <p style="margin-top: 18px;"><b>Full 69-Feature Matrix:</b></p>
+      <div class="img-container">
+        <img src="variant1_feature_heatmap_full.png" alt="Variant 1 Full Heatmap">
+      </div>
+    </div>
+
+    <!-- Variant 2 -->
+    <div class="card">
+      <h2>3. Variant 2: Mechanical + Water Quality (116 Features) — Golden Tier</h2>
+      <p><b>Key Finding:</b> Introduces an independent, orthogonal block of fluid chemistry metrics (pH, conductivity, turbidity, WAI) that provides the missing chemical fault separability.</p>
+      <div class="img-container">
+        <img src="variant2_feature_heatmap_key.png" alt="Variant 2 Key Heatmap" style="max-height: 600px;">
+      </div>
+      <p style="margin-top: 18px;"><b>Full 116-Feature Matrix:</b></p>
+      <div class="img-container">
+        <img src="variant2_feature_heatmap_full.png" alt="Variant 2 Full Heatmap">
+      </div>
+    </div>
+
+    <!-- Variant 3 -->
+    <div class="card">
+      <h2>4. Variant 3: Fully Fused (128 Features)</h2>
+      <p><b>Key Finding:</b> Severe multicollinearity (r > 0.85) between live base sensors and 24h lag variables (e.g. turbidity vs turbidity_lag_1d), explaining the +22.2% RUL error degradation.</p>
+      <div class="img-container">
+        <img src="variant3_feature_heatmap_key.png" alt="Variant 3 Key Heatmap" style="max-height: 600px;">
+      </div>
+      <p style="margin-top: 18px;"><b>Full 128-Feature Matrix:</b></p>
+      <div class="img-container">
+        <img src="variant3_feature_heatmap_full.png" alt="Variant 3 Full Heatmap">
+      </div>
+    </div>
+  </div>
+</body>
+</html>
