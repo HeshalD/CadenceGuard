@@ -36,9 +36,15 @@ import time
 import pandas as pd
 from influx_io import get_client, write_df, count_rows
 
-MECH_CSV = DATA / "synthetic_mechanical.csv"
-WATER_CSV = DATA / "synthetic_waterquality.csv"
-RAIN_CSV = DATA / "badulla_rainfall_1year.csv"
+def find_replay_files():
+    mech_v4 = DATA / "live" / "synthetic_mech_v4.csv"
+    mech_legacy = DATA / "synthetic_mechanical.csv"
+    mech_path = mech_v4 if mech_v4.exists() else mech_legacy
+
+    water_v4 = DATA / "live" / "synthetic_water_v4.csv"
+    water_legacy = DATA / "synthetic_waterquality.csv"
+    water_path = water_v4 if water_v4.exists() else water_legacy
+    return mech_path, water_path
 
 DEFAULT_START_DAY = 14  # must match BASELINE_DAYS in baseline_stats.py
 WARMUP_DAYS = 1         # history written instantly so rolling/lag features have a lookback
@@ -48,15 +54,19 @@ ZERO = pd.Timedelta(0)
 
 
 def load_data():
-    print("Loading CSVs (the mechanical file is large, this can take a minute)...")
-    mech = pd.read_csv(MECH_CSV, usecols=["timestamp", "vibration", "temperature", "current"],
-                       parse_dates=["timestamp"]).set_index("timestamp")
-    mech = mech.resample(MECH_FREQ).mean()
+    mech_path, water_path = find_replay_files()
+    print(f"Loading replay CSVs:\n  Mechanical: {mech_path.name}\n  Water:      {water_path.name}")
+    
+    mech = pd.read_csv(mech_path, parse_dates=["timestamp"]).set_index("timestamp")
+    mech_num = mech.select_dtypes("number").resample(MECH_FREQ).mean()
+    mech = mech_num
 
-    water = pd.read_csv(WATER_CSV, usecols=["timestamp", "pH", "turbidity", "conductivity"],
-                        parse_dates=["timestamp"]).set_index("timestamp")
-
-    rain = pd.read_csv(RAIN_CSV, parse_dates=["date"]).set_index("date")
+    water = pd.read_csv(water_path, parse_dates=["timestamp"]).set_index("timestamp")
+    water = water.select_dtypes(include=["number", "bool"])   # drop string tag columns; write_df stores fields as float
+    rain = pd.read_csv(DATA / "badulla_rainfall_1year.csv", parse_dates=["date"]).set_index("date")
+    for frame in (mech, water, rain):
+        if frame.index.tz is None:
+            frame.index = frame.index.tz_localize("UTC")
     return mech, water, rain
 
 

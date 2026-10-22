@@ -21,7 +21,7 @@ from influxdb_client_3 import InfluxDBClient3
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 HOST = os.getenv("INFLUXDB_HOST", "http://localhost:8181")
-DATABASE = os.getenv("INFLUXDB_DATABASE", "component_b_data")
+DATABASE = os.getenv("INFLUXDB_DATABASE", "component_b_v4_rain2")
 TOKEN = os.getenv("INFLUXDB_TOKEN")
 
 
@@ -37,6 +37,10 @@ def _iso(ts):
 
 def _is_missing_table(err):
     return "not found" in str(err).lower()
+
+
+def _is_file_limit(err):
+    return "exceeding the file limit" in str(err)
 
 
 def write_df(df, table, tag_columns=(), client=None):
@@ -88,6 +92,16 @@ def query_table(table, after=None, up_to=None, client=None):
     except Exception as e:
         if _is_missing_table(e):
             return pd.DataFrame()
+        if _is_file_limit(e) and after is not None and up_to is not None:
+            # InfluxDB 3 Core refuses queries touching too many parquet files:
+            # split the range in half and stitch the results together.
+            lo, hi = pd.Timestamp(after), pd.Timestamp(up_to)
+            if hi - lo > pd.Timedelta(minutes=10):
+                mid = lo + (hi - lo) / 2
+                parts = [query_table(table, lo, mid, client),
+                         query_table(table, mid, hi, client)]
+                parts = [p for p in parts if not p.empty]
+                return pd.concat(parts) if parts else pd.DataFrame()
         raise
 
     if df.empty:

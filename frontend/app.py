@@ -34,7 +34,7 @@ st.set_page_config(page_title="CadenceGuard - Component B", layout="wide")
 
 TABLE = "fused_features"
 STATE_FILE = DATA / "pipeline_state.json"
-CSV_CANDIDATES = [DATA / "featured_dataset_batch.csv", DATA / "featured_dataset.csv"]
+CSV_CANDIDATES = [DATA / "featured_dataset.csv", DATA / "featured_dataset_batch.csv"]
 LIVE_CSV = DATA / "live" / "fused_features.csv"              # written by run_pipeline_live.py
 LIVE_STATE = DATA / "live" / "pipeline_state_live.json"
 LIVE_ID_COLUMNS = ["site", "pump_id", "data_source", "fv"]
@@ -213,17 +213,18 @@ def index_metric(col, label, name, last, prev, avail_flag, reason):
     col.caption(f"Status: {level(value)}")
 
 
-def replay_status():
+def replay_status(df=None):
     st.subheader("Component B pipeline")
     st.code("A1 / A2 sensors + weather  ->  InfluxDB raw tables  ->  [Component B]  ->  "
             "fused_features  ->  Component C (ML)", language=None)
+    cols_desc = f"{df.shape[1]} features" if df is not None else "133 features"
     phases = pd.DataFrame([
         ["1. Acquisition", "Open-Meteo rainfall (real) + sensor streams (synthetic for now)",
          "mechanical_raw, waterquality_raw, weather_raw", "Running"],
         ["2. Preprocessing", "Raw rows", "Duplicates removed, impossible values nulled", "Running"],
         ["3. Fusion", "3 sources at different rates", "One aligned 5-minute time grid", "Running"],
         ["4. Feature engineering", "Fused grid",
-         "39 features: rolling stats, lags, WAI, PSI", "Running"],
+         f"{cols_desc}: rolling stats, lags, WAI, PSI", "Running"],
         ["5. Storage", "Feature rows", f"{TABLE} table in InfluxDB", "Running"],
     ], columns=["Phase", "Input", "Output", "Status"])
     st.dataframe(phases, hide_index=True, width="stretch")
@@ -292,7 +293,7 @@ def render():
         if IS_LIVE_V2:
             live_status(df)
         else:
-            replay_status()
+            replay_status(df)
 
     # ---- Indices
     with tab_idx:
