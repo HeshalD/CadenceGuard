@@ -1,20 +1,48 @@
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # Repo-root .env (documented in the README) and backend/.env; the latter wins.
+    # Blank values (e.g. `INFLUX_URL=` copied from .env.example) fall back to the defaults.
+    model_config = SettingsConfigDict(
+        env_file=("../.env", ".env"), extra="ignore", env_ignore_empty=True
+    )
 
     app_name: str = "CadenceGuard"
-    influx_url: str = ""
+    influx_url: str = "http://localhost:8086"
     influx_token: str = ""
-    influx_org: str = ""
-    influx_bucket: str = ""
+    influx_org: str = "cadenceguard"
+    influx_bucket: str = "pumps"
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883
     database_url: str = "sqlite:///./cadenceguard.db"
     jwt_secret: str = ""
+
+    # Monitoring dashboard (read-only). SecretStr keeps the token out of reprs and logs.
+    influx_read_token: SecretStr = SecretStr("")
+    influx_fused_bucket: str = "fused_features"
+    influx_timeout_ms: int = 15_000
+    monitoring_cache_ttl_s: float = 8.0
+    # Comma-separated browser origins allowed by CORS (dev only; prod is same-origin).
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # Optional HTTP Basic Auth for the whole app. Enabled only when both are set.
+    dash_user: str = ""
+    dash_password: SecretStr = SecretStr("")
+    # Built frontend served by FastAPI in production. Empty = ../frontend/dist.
+    frontend_dist: str = ""
+    host: str = "127.0.0.1"
+    port: int = 8000
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def basic_auth_enabled(self) -> bool:
+        return bool(self.dash_user and self.dash_password.get_secret_value())
 
 
 @lru_cache

@@ -1,15 +1,47 @@
 import importlib
 import pkgutil
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.staticfiles import StaticFiles
 
 from app import components, platform_services
+from app.core.basic_auth import BasicAuthMiddleware
 from app.core.config import get_settings
 from app.core.logging import setup_logging
+from app.shared.influx_read import close_read_client, open_read_client
 
 setup_logging()
 settings = get_settings()
-app = FastAPI(title=settings.app_name)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    open_read_client()  # one reusable read-only client per process
+    yield
+    close_read_client()
+
+
+app = FastAPI(title=settings.app_name, lifespan=lifespan)
+
+if settings.cors_origin_list:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_methods=["GET"],
+        allow_headers=["Authorization", "Content-Type"],
+        allow_credentials=True,
+    )
+if settings.basic_auth_enabled:
+    app.add_middleware(
+        BasicAuthMiddleware,
+        username=settings.dash_user,
+        password=settings.dash_password.get_secret_value(),
+    )
 
 
 def _discover_routers(package) -> list[tuple[str, APIRouter]]:
@@ -33,3 +65,23 @@ for _pkg in (components, platform_services):
 @app.get("/health", tags=["root"])
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+class SpaStaticFiles(StaticFiles):
+    """Serve the built frontend; unknown non-API paths fall back to index.html."""
+
+    async def get_response(self, path: str, scope):  # type: ignore[no-untyped-def]
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code != 404 or path.startswith("api/"):
+                raise
+            return await super().get_response("index.html", scope)
+
+
+_dist = Path(settings.frontend_dist) if settings.frontend_dist else (
+    Path(__file__).resolve().parents[2] / "frontend" / "dist"
+)
+if (_dist / "index.html").is_file():
+    # Mounted last so every API route above wins.
+    app.mount("/", SpaStaticFiles(directory=_dist, html=True), name="frontend")

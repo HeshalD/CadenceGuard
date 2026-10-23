@@ -1,0 +1,775 @@
+{
+ "families": {
+  "temperature": {
+   "label": "Temperature",
+   "measurement": "mech"
+  },
+  "accel_time": {
+   "label": "Accelerometer · time domain",
+   "measurement": "mech"
+  },
+  "accel_bands": {
+   "label": "Accelerometer · band energy",
+   "measurement": "mech"
+  },
+  "acoustic_emission": {
+   "label": "Acoustic emission",
+   "measurement": "mech"
+  },
+  "microphone": {
+   "label": "Microphone",
+   "measurement": "mech"
+  },
+  "current": {
+   "label": "Motor current",
+   "measurement": "mech"
+  },
+  "water_calibrated": {
+   "label": "Water · calibrated",
+   "measurement": "water"
+  },
+  "water_raw": {
+   "label": "Water · raw sensor readings",
+   "measurement": "water"
+  },
+  "water_flags": {
+   "label": "Water · validity & calibration",
+   "measurement": "water"
+  },
+  "water_window": {
+   "label": "Water · sampling window",
+   "measurement": "water"
+  }
+ },
+ "fields": {
+  "temp_c": {
+   "family": "temperature",
+   "label": "Temperature",
+   "unit": "°C",
+   "description": "Bearing / motor temperature from the DS18B20 probe, read every 5 s.",
+   "measurement": "mech",
+   "axis": null,
+   "derived": false
+  },
+  "accel_x_mean": {
+   "family": "accel_time",
+   "label": "X Mean",
+   "unit": "g",
+   "description": "Average X-axis acceleration over the 1.5 s window, including gravity's share on that axis.",
+   "measurement": "mech",
+   "axis": "x",
+   "derived": false
+  },
+  "accel_x_variance": {
+   "family": "accel_time",
+   "label": "X Variance",
+   "unit": "g²",
+   "description": "Spread of X-axis vibration around its mean (population variance).",
+   "measurement": "mech",
+   "axis": "x",
+   "derived": false
+  },
+  "accel_x_std": {
+   "family": "accel_time",
+   "label": "X Std deviation",
+   "unit": "g",
+   "description": "Typical size of X-axis vibration about its mean; the core vibration-level measure.",
+   "measurement": "mech",
+   "axis": "x",
+   "derived": false
+  },
+  "accel_x_skewness": {
+   "family": "accel_time",
+   "label": "X Skewness",
+   "unit": "",
+   "description": "Asymmetry of the X-axis signal; moves away from 0 when impacts push mostly one way.",
+   "measurement": "mech",
+   "axis": "x",
+   "derived": false
+  },
+  "accel_x_kurtosis": {
+   "family": "accel_time",
+   "label": "X Kurtosis",
+   "unit": "",
+   "description": "How spiky the X-axis vibration is (excess kurtosis, 0 for noise-like); rises with early bearing impacts.",
+   "measurement": "mech",
+   "axis": "x",
+   "derived": false
+  },
+  "accel_x_rms": {
+   "family": "accel_time",
+   "label": "X RMS",
+   "unit": "g",
+   "description": "Root-mean-square X-axis acceleration, gravity component included.",
+   "measurement": "mech",
+   "axis": "x",
+   "derived": false
+  },
+  "accel_x_rss": {
+   "family": "accel_time",
+   "label": "X Root sum of squares",
+   "unit": "g",
+   "description": "Square root of the summed squares of all X-axis samples; scales with window length.",
+   "measurement": "mech",
+   "axis": "x",
+   "derived": false
+  },
+  "accel_x_ss": {
+   "family": "accel_time",
+   "label": "X Sum of squares",
+   "unit": "g²",
+   "description": "Sum of squared X-axis samples in the window (total signal energy).",
+   "measurement": "mech",
+   "axis": "x",
+   "derived": false
+  },
+  "accel_x_shape_factor": {
+   "family": "accel_time",
+   "label": "X Shape factor",
+   "unit": "",
+   "description": "RMS divided by mean absolute level; changes when the waveform stops looking like a clean wave.",
+   "measurement": "mech",
+   "axis": "x",
+   "derived": false
+  },
+  "accel_x_impulse_factor": {
+   "family": "accel_time",
+   "label": "X Impulse factor",
+   "unit": "",
+   "description": "Tallest peak compared with the mean absolute level; very sensitive to sharp impacts.",
+   "measurement": "mech",
+   "axis": "x",
+   "derived": false
+  },
+  "accel_x_crest_factor": {
+   "family": "accel_time",
+   "label": "X Crest factor",
+   "unit": "",
+   "description": "Tallest peak compared with the overall (RMS) vibration level; rises with early, intermittent impacts.",
+   "measurement": "mech",
+   "axis": "x",
+   "derived": false
+  },
+  "accel_x_band_low_energy": {
+   "family": "accel_bands",
+   "label": "X Low-band energy",
+   "unit": "a.u.",
+   "description": "Raw (un-normalised) spectral energy of X-axis vibration in 0–167 Hz: running-speed effects such as imbalance, misalignment and looseness.",
+   "measurement": "mech",
+   "axis": "x",
+   "derived": false
+  },
+  "accel_x_band_mid_energy": {
+   "family": "accel_bands",
+   "label": "X Mid-band energy",
+   "unit": "a.u.",
+   "description": "Raw (un-normalised) spectral energy of X-axis vibration in 167–333 Hz: harmonics and early bearing tones.",
+   "measurement": "mech",
+   "axis": "x",
+   "derived": false
+  },
+  "accel_x_band_high_energy": {
+   "family": "accel_bands",
+   "label": "X High-band energy",
+   "unit": "a.u.",
+   "description": "Raw (un-normalised) spectral energy of X-axis vibration in 333–500 Hz: content above the 184 Hz sensor filter, so mostly noise for now.",
+   "measurement": "mech",
+   "axis": "x",
+   "derived": false
+  },
+  "accel_y_mean": {
+   "family": "accel_time",
+   "label": "Y Mean",
+   "unit": "g",
+   "description": "Average Y-axis acceleration over the 1.5 s window, including gravity's share on that axis.",
+   "measurement": "mech",
+   "axis": "y",
+   "derived": false
+  },
+  "accel_y_variance": {
+   "family": "accel_time",
+   "label": "Y Variance",
+   "unit": "g²",
+   "description": "Spread of Y-axis vibration around its mean (population variance).",
+   "measurement": "mech",
+   "axis": "y",
+   "derived": false
+  },
+  "accel_y_std": {
+   "family": "accel_time",
+   "label": "Y Std deviation",
+   "unit": "g",
+   "description": "Typical size of Y-axis vibration about its mean; the core vibration-level measure.",
+   "measurement": "mech",
+   "axis": "y",
+   "derived": false
+  },
+  "accel_y_skewness": {
+   "family": "accel_time",
+   "label": "Y Skewness",
+   "unit": "",
+   "description": "Asymmetry of the Y-axis signal; moves away from 0 when impacts push mostly one way.",
+   "measurement": "mech",
+   "axis": "y",
+   "derived": false
+  },
+  "accel_y_kurtosis": {
+   "family": "accel_time",
+   "label": "Y Kurtosis",
+   "unit": "",
+   "description": "How spiky the Y-axis vibration is (excess kurtosis, 0 for noise-like); rises with early bearing impacts.",
+   "measurement": "mech",
+   "axis": "y",
+   "derived": false
+  },
+  "accel_y_rms": {
+   "family": "accel_time",
+   "label": "Y RMS",
+   "unit": "g",
+   "description": "Root-mean-square Y-axis acceleration, gravity component included.",
+   "measurement": "mech",
+   "axis": "y",
+   "derived": false
+  },
+  "accel_y_rss": {
+   "family": "accel_time",
+   "label": "Y Root sum of squares",
+   "unit": "g",
+   "description": "Square root of the summed squares of all Y-axis samples; scales with window length.",
+   "measurement": "mech",
+   "axis": "y",
+   "derived": false
+  },
+  "accel_y_ss": {
+   "family": "accel_time",
+   "label": "Y Sum of squares",
+   "unit": "g²",
+   "description": "Sum of squared Y-axis samples in the window (total signal energy).",
+   "measurement": "mech",
+   "axis": "y",
+   "derived": false
+  },
+  "accel_y_shape_factor": {
+   "family": "accel_time",
+   "label": "Y Shape factor",
+   "unit": "",
+   "description": "RMS divided by mean absolute level; changes when the waveform stops looking like a clean wave.",
+   "measurement": "mech",
+   "axis": "y",
+   "derived": false
+  },
+  "accel_y_impulse_factor": {
+   "family": "accel_time",
+   "label": "Y Impulse factor",
+   "unit": "",
+   "description": "Tallest peak compared with the mean absolute level; very sensitive to sharp impacts.",
+   "measurement": "mech",
+   "axis": "y",
+   "derived": false
+  },
+  "accel_y_crest_factor": {
+   "family": "accel_time",
+   "label": "Y Crest factor",
+   "unit": "",
+   "description": "Tallest peak compared with the overall (RMS) vibration level; rises with early, intermittent impacts.",
+   "measurement": "mech",
+   "axis": "y",
+   "derived": false
+  },
+  "accel_y_band_low_energy": {
+   "family": "accel_bands",
+   "label": "Y Low-band energy",
+   "unit": "a.u.",
+   "description": "Raw (un-normalised) spectral energy of Y-axis vibration in 0–167 Hz: running-speed effects such as imbalance, misalignment and looseness.",
+   "measurement": "mech",
+   "axis": "y",
+   "derived": false
+  },
+  "accel_y_band_mid_energy": {
+   "family": "accel_bands",
+   "label": "Y Mid-band energy",
+   "unit": "a.u.",
+   "description": "Raw (un-normalised) spectral energy of Y-axis vibration in 167–333 Hz: harmonics and early bearing tones.",
+   "measurement": "mech",
+   "axis": "y",
+   "derived": false
+  },
+  "accel_y_band_high_energy": {
+   "family": "accel_bands",
+   "label": "Y High-band energy",
+   "unit": "a.u.",
+   "description": "Raw (un-normalised) spectral energy of Y-axis vibration in 333–500 Hz: content above the 184 Hz sensor filter, so mostly noise for now.",
+   "measurement": "mech",
+   "axis": "y",
+   "derived": false
+  },
+  "accel_z_mean": {
+   "family": "accel_time",
+   "label": "Z Mean",
+   "unit": "g",
+   "description": "Average Z-axis acceleration over the 1.5 s window, including gravity's share on that axis.",
+   "measurement": "mech",
+   "axis": "z",
+   "derived": false
+  },
+  "accel_z_variance": {
+   "family": "accel_time",
+   "label": "Z Variance",
+   "unit": "g²",
+   "description": "Spread of Z-axis vibration around its mean (population variance).",
+   "measurement": "mech",
+   "axis": "z",
+   "derived": false
+  },
+  "accel_z_std": {
+   "family": "accel_time",
+   "label": "Z Std deviation",
+   "unit": "g",
+   "description": "Typical size of Z-axis vibration about its mean; the core vibration-level measure.",
+   "measurement": "mech",
+   "axis": "z",
+   "derived": false
+  },
+  "accel_z_skewness": {
+   "family": "accel_time",
+   "label": "Z Skewness",
+   "unit": "",
+   "description": "Asymmetry of the Z-axis signal; moves away from 0 when impacts push mostly one way.",
+   "measurement": "mech",
+   "axis": "z",
+   "derived": false
+  },
+  "accel_z_kurtosis": {
+   "family": "accel_time",
+   "label": "Z Kurtosis",
+   "unit": "",
+   "description": "How spiky the Z-axis vibration is (excess kurtosis, 0 for noise-like); rises with early bearing impacts.",
+   "measurement": "mech",
+   "axis": "z",
+   "derived": false
+  },
+  "accel_z_rms": {
+   "family": "accel_time",
+   "label": "Z RMS",
+   "unit": "g",
+   "description": "Root-mean-square Z-axis acceleration, gravity component included.",
+   "measurement": "mech",
+   "axis": "z",
+   "derived": false
+  },
+  "accel_z_rss": {
+   "family": "accel_time",
+   "label": "Z Root sum of squares",
+   "unit": "g",
+   "description": "Square root of the summed squares of all Z-axis samples; scales with window length.",
+   "measurement": "mech",
+   "axis": "z",
+   "derived": false
+  },
+  "accel_z_ss": {
+   "family": "accel_time",
+   "label": "Z Sum of squares",
+   "unit": "g²",
+   "description": "Sum of squared Z-axis samples in the window (total signal energy).",
+   "measurement": "mech",
+   "axis": "z",
+   "derived": false
+  },
+  "accel_z_shape_factor": {
+   "family": "accel_time",
+   "label": "Z Shape factor",
+   "unit": "",
+   "description": "RMS divided by mean absolute level; changes when the waveform stops looking like a clean wave.",
+   "measurement": "mech",
+   "axis": "z",
+   "derived": false
+  },
+  "accel_z_impulse_factor": {
+   "family": "accel_time",
+   "label": "Z Impulse factor",
+   "unit": "",
+   "description": "Tallest peak compared with the mean absolute level; very sensitive to sharp impacts.",
+   "measurement": "mech",
+   "axis": "z",
+   "derived": false
+  },
+  "accel_z_crest_factor": {
+   "family": "accel_time",
+   "label": "Z Crest factor",
+   "unit": "",
+   "description": "Tallest peak compared with the overall (RMS) vibration level; rises with early, intermittent impacts.",
+   "measurement": "mech",
+   "axis": "z",
+   "derived": false
+  },
+  "accel_z_band_low_energy": {
+   "family": "accel_bands",
+   "label": "Z Low-band energy",
+   "unit": "a.u.",
+   "description": "Raw (un-normalised) spectral energy of Z-axis vibration in 0–167 Hz: running-speed effects such as imbalance, misalignment and looseness.",
+   "measurement": "mech",
+   "axis": "z",
+   "derived": false
+  },
+  "accel_z_band_mid_energy": {
+   "family": "accel_bands",
+   "label": "Z Mid-band energy",
+   "unit": "a.u.",
+   "description": "Raw (un-normalised) spectral energy of Z-axis vibration in 167–333 Hz: harmonics and early bearing tones.",
+   "measurement": "mech",
+   "axis": "z",
+   "derived": false
+  },
+  "accel_z_band_high_energy": {
+   "family": "accel_bands",
+   "label": "Z High-band energy",
+   "unit": "a.u.",
+   "description": "Raw (un-normalised) spectral energy of Z-axis vibration in 333–500 Hz: content above the 184 Hz sensor filter, so mostly noise for now.",
+   "measurement": "mech",
+   "axis": "z",
+   "derived": false
+  },
+  "ae_cps": {
+   "family": "acoustic_emission",
+   "label": "AE counts/s",
+   "unit": "counts/s",
+   "description": "Acoustic emission counts per second, a cheap damage-activity gate (near-constant for now: the threshold is a per-window percentile).",
+   "measurement": "mech",
+   "axis": null,
+   "derived": false
+  },
+  "ae_threshold_used": {
+   "family": "acoustic_emission",
+   "label": "AE threshold",
+   "unit": "ADC counts",
+   "description": "Threshold the AE counter used in this window (placeholder: the window's own 95th percentile).",
+   "measurement": "mech",
+   "axis": null,
+   "derived": false
+  },
+  "ae_band_low": {
+   "family": "acoustic_emission",
+   "label": "AE low band",
+   "unit": "fraction",
+   "description": "Share of acoustic-emission energy in 0–833 Hz; the three AE bands sum to 1.",
+   "measurement": "mech",
+   "axis": null,
+   "derived": false
+  },
+  "ae_band_mid": {
+   "family": "acoustic_emission",
+   "label": "AE mid band",
+   "unit": "fraction",
+   "description": "Share of acoustic-emission energy in 833–1667 Hz; the three AE bands sum to 1.",
+   "measurement": "mech",
+   "axis": null,
+   "derived": false
+  },
+  "ae_band_high": {
+   "family": "acoustic_emission",
+   "label": "AE high band",
+   "unit": "fraction",
+   "description": "Share of acoustic-emission energy in 1667–2500 Hz; the three AE bands sum to 1.",
+   "measurement": "mech",
+   "axis": null,
+   "derived": false
+  },
+  "mic_band_low": {
+   "family": "microphone",
+   "label": "Mic low band",
+   "unit": "fraction",
+   "description": "Share of airborne sound energy in 0–2.7 kHz; the three mic bands sum to 1.",
+   "measurement": "mech",
+   "axis": null,
+   "derived": false
+  },
+  "mic_band_mid": {
+   "family": "microphone",
+   "label": "Mic mid band",
+   "unit": "fraction",
+   "description": "Share of airborne sound energy in 2.7–5.3 kHz; the three mic bands sum to 1.",
+   "measurement": "mech",
+   "axis": null,
+   "derived": false
+  },
+  "mic_band_high": {
+   "family": "microphone",
+   "label": "Mic high band",
+   "unit": "fraction",
+   "description": "Share of airborne sound energy in 5.3–8 kHz; the three mic bands sum to 1.",
+   "measurement": "mech",
+   "axis": null,
+   "derived": false
+  },
+  "mic_spectral_centroid_hz": {
+   "family": "microphone",
+   "label": "Spectral centroid",
+   "unit": "Hz",
+   "description": "Centre of mass of the sound spectrum; moves up when the pump's noise turns harsher or higher-pitched.",
+   "measurement": "mech",
+   "axis": null,
+   "derived": false
+  },
+  "current_mean_raw": {
+   "family": "current",
+   "label": "Current mean (raw)",
+   "unit": "counts",
+   "description": "Average of the current-clamp ADC signal in raw counts, not amps; mostly the sensor's DC offset.",
+   "measurement": "mech",
+   "axis": null,
+   "derived": false
+  },
+  "current_rms_raw": {
+   "family": "current",
+   "label": "Current RMS (raw)",
+   "unit": "counts",
+   "description": "RMS of the current-clamp ADC signal in raw counts, not amps; tracks motor load until calibrated.",
+   "measurement": "mech",
+   "axis": null,
+   "derived": false
+  },
+  "vibration": {
+   "family": "accel_time",
+   "label": "Vibration magnitude",
+   "unit": "g",
+   "description": "Overall vibration level, √(std_x² + std_y² + std_z²); gravity excluded. Computed by the API.",
+   "measurement": "mech",
+   "axis": null,
+   "derived": true
+  },
+  "window_s": {
+   "family": "water_window",
+   "label": "Window length",
+   "unit": "s",
+   "description": "Length of the averaging window behind this water message.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "samples": {
+   "family": "water_window",
+   "label": "Samples",
+   "unit": "count",
+   "description": "Number of sensor samples taken during the window.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "ph_raw": {
+   "family": "water_raw",
+   "label": "pH raw",
+   "unit": "ADC counts",
+   "description": "Raw ADC reading from the pH probe, before any conversion.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "ph_mv": {
+   "family": "water_raw",
+   "label": "pH voltage",
+   "unit": "mV",
+   "description": "Voltage from the pH probe in millivolts, before calibration.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "ph_n": {
+   "family": "water_raw",
+   "label": "pH sample count",
+   "unit": "count",
+   "description": "Number of pH probe samples averaged into this reading.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "turbidity_raw": {
+   "family": "water_raw",
+   "label": "Turbidity raw",
+   "unit": "ADC counts",
+   "description": "Raw ADC reading from the turbidity sensor, before any conversion.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "turbidity_mv": {
+   "family": "water_raw",
+   "label": "Turbidity voltage",
+   "unit": "mV",
+   "description": "Voltage from the turbidity sensor in millivolts, before calibration.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "turbidity_n": {
+   "family": "water_raw",
+   "label": "Turbidity sample count",
+   "unit": "count",
+   "description": "Number of turbidity sensor samples averaged into this reading.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "tds_raw": {
+   "family": "water_raw",
+   "label": "TDS raw",
+   "unit": "ADC counts",
+   "description": "Raw ADC reading from the TDS probe, before any conversion.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "tds_mv": {
+   "family": "water_raw",
+   "label": "TDS voltage",
+   "unit": "mV",
+   "description": "Voltage from the TDS probe in millivolts, before calibration.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "tds_n": {
+   "family": "water_raw",
+   "label": "TDS sample count",
+   "unit": "count",
+   "description": "Number of TDS probe samples averaged into this reading.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "flow_pulses": {
+   "family": "water_raw",
+   "label": "Flow pulses",
+   "unit": "pulses",
+   "description": "Pulses counted from the flow sensor during the window, before calibration.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "ph": {
+   "family": "water_calibrated",
+   "label": "pH",
+   "unit": "pH",
+   "description": "Calibrated acidity / alkalinity of the water (7 is neutral); absent until the probe is calibrated.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "turbidity_ntu": {
+   "family": "water_calibrated",
+   "label": "Turbidity",
+   "unit": "NTU",
+   "description": "Calibrated cloudiness from suspended particles; absent until calibrated.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "tds_ppm": {
+   "family": "water_calibrated",
+   "label": "TDS",
+   "unit": "ppm",
+   "description": "Calibrated total dissolved solids; absent until calibrated.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "flow_lpm": {
+   "family": "water_calibrated",
+   "label": "Flow rate",
+   "unit": "L/min",
+   "description": "Calibrated flow through the pump line; absent until calibrated.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "conductivity": {
+   "family": "water_calibrated",
+   "label": "Conductivity",
+   "unit": "µS/cm",
+   "description": "Electrical conductivity derived from TDS (TDS ÷ 0.65), not measured directly. Computed by the API.",
+   "measurement": "water",
+   "axis": null,
+   "derived": true
+  },
+  "ph_valid": {
+   "family": "water_flags",
+   "label": "pH valid",
+   "unit": "bool",
+   "description": "True when the pH reading passed the node's sanity checks in this window.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "ph_calibrated": {
+   "family": "water_flags",
+   "label": "pH calibrated",
+   "unit": "bool",
+   "description": "True when a calibration was applied to the pH reading.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "turbidity_valid": {
+   "family": "water_flags",
+   "label": "turbidity valid",
+   "unit": "bool",
+   "description": "True when the turbidity reading passed the node's sanity checks in this window.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "turbidity_calibrated": {
+   "family": "water_flags",
+   "label": "turbidity calibrated",
+   "unit": "bool",
+   "description": "True when a calibration was applied to the turbidity reading.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "tds_valid": {
+   "family": "water_flags",
+   "label": "TDS valid",
+   "unit": "bool",
+   "description": "True when the TDS reading passed the node's sanity checks in this window.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "tds_calibrated": {
+   "family": "water_flags",
+   "label": "TDS calibrated",
+   "unit": "bool",
+   "description": "True when a calibration was applied to the TDS reading.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "flow_valid": {
+   "family": "water_flags",
+   "label": "flow valid",
+   "unit": "bool",
+   "description": "True when the flow reading passed the node's sanity checks in this window.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "flow_calibrated": {
+   "family": "water_flags",
+   "label": "flow calibrated",
+   "unit": "bool",
+   "description": "True when a calibration was applied to the flow reading.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  },
+  "cal_rev": {
+   "family": "water_flags",
+   "label": "Calibration revision",
+   "unit": "",
+   "description": "Calibration revision in use on the node; 999 means a simulated calibration.",
+   "measurement": "water",
+   "axis": null,
+   "derived": false
+  }
+ }
+}
