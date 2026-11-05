@@ -33,4 +33,13 @@ testpaths = ["tests", "app"]
 [tool.mypy]
 python_version = "3.11"
 ignore_missing_imports = true
-files = ["app/platform_services/monitoring", "app/shared/influx_read.py", "app/core"]
+files = [
+    "app/platform_services/monitoring",
+    "app/shared/influx_read.py",
+    "app/core",
+    # b_fusion's API only; pipeline/ is a separate pandas worker
+    "app/components/b_fusion/router.py",
+    "app/components/b_fusion/service.py",
+    "app/components/b_fusion/queries.py",
+    "app/components/b_fusion/schemas.py",
+]

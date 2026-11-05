@@ -1,0 +1,12 @@
+.env
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+_backup_flat/
+pipeline_state.json
+data/live/
+data/*.csv

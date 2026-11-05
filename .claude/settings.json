@@ -4,7 +4,20 @@
       "Bash(python -)",
       "Bash(.venv/Scripts/python.exe -m pytest -q)",
       "Bash(curl -s -m 60 '__TRACKED_VAR__/series?measurement=mech&pump_id=demo&fields=vibration,accel_x_std,accel_y_std,accel_z_std&start=-6h')",
-      "Bash(node -e \"let d='';process.stdin.on\\('data',c=>d+=c\\).on\\('end',\\(\\)=>{const j=JSON.parse\\(d\\);const a=j.series.tds_ppm.at\\(-1\\),c=j.series.conductivity.at\\(-1\\);console.log\\('tds_ppm',a&&a.v,'conductivity',c&&c.v,'ratio',a&&c?\\(a.v/c.v\\).toFixed\\(3\\):'n/a'\\)}\\)\")"
+      "Bash(node -e \"let d='';process.stdin.on\\('data',c=>d+=c\\).on\\('end',\\(\\)=>{const j=JSON.parse\\(d\\);const a=j.series.tds_ppm.at\\(-1\\),c=j.series.conductivity.at\\(-1\\);console.log\\('tds_ppm',a&&a.v,'conductivity',c&&c.v,'ratio',a&&c?\\(a.v/c.v\\).toFixed\\(3\\):'n/a'\\)}\\)\")",
+      "Bash(.venv/Scripts/python -m uvicorn app.main:app --host 127.0.0.1 --port 8011)",
+      "Bash(curl -s -m 20 http://127.0.0.1:8011/api/v1/monitoring/health)",
+      "Bash(break)",
+      "Bash(curl -s -m 30 http://127.0.0.1:8011/api/v1/monitoring/pumps)",
+      "Bash(ls \"/c/Program Files/Google/Chrome/Application/chrome.exe\" \"/c/Program Files \\(x86\\)/Microsoft/Edge/Application/msedge.exe\" 2>&1; cd /d/Projects/CadenceGuard/frontend && ls node_modules | grep -i -E \"playwright|puppeteer\" )",
+      "Read(//c/Program Files/Google/Chrome/Application/**)",
+      "Bash(.venv/Scripts/python \"C:/Users/HESHAL/AppData/Local/Temp/claude/d--Projects-CadenceGuard/c9d3c924-c106-4708-ba5d-112d63edb249/scratchpad/demo_server.py\")",
+      "Bash(VITE_API_PROXY=http://127.0.0.1:8012 npx vite --port 5179 --strictPort)",
+      "Bash(C:/Users/HESHAL/AppData/Local/Temp/claude/d--Projects-CadenceGuard/c9d3c924-c106-4708-ba5d-112d63edb249/scratchpad/bvenv/Scripts/python -m pip install -q playwright)",
+      "Bash(curl -s -m 20 \"http://127.0.0.1:8012/api/v1/b_fusion/window?pump_id=P1&hours=72\")",
+      "Bash(curl -s -m 20 \"http://127.0.0.1:5179/api/v1/b_fusion/table?pump_id=P1&limit=2\")",
+      "Bash(C:/Users/HESHAL/AppData/Local/Temp/claude/d--Projects-CadenceGuard/c9d3c924-c106-4708-ba5d-112d63edb249/scratchpad/bvenv/Scripts/python C:/Users/HESHAL/AppData/Local/Temp/claude/d--Projects-CadenceGuard/c9d3c924-c106-4708-ba5d-112d63edb249/scratchpad/shoot.py 1360)",
+      "Bash(sed -i 's#http://127.0.0.1:5179#http://localhost:5179#' C:/Users/HESHAL/AppData/Local/Temp/claude/d--Projects-CadenceGuard/c9d3c924-c106-4708-ba5d-112d63edb249/scratchpad/shoot.py)"
     ]
   }
 }

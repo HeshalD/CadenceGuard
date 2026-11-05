@@ -1,0 +1,240 @@
+/* Component B live view. Uses the dashboard tokens from dashboard.css (.db scope);
+   Coolvetica only, no bold: emphasis comes from size and italics. */
+
+/* ---------- controls (the Streamlit sidebar) ---------- */
+.bf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 22px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+.bf-control {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.bf-control em {
+  margin-left: 4px;
+  color: var(--ink);
+  font-style: italic;
+  font-size: 13px;
+}
+.bf-control--wide {
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+.bf-control select,
+.bf-control input[type='number'] {
+  height: 32px;
+  min-width: 110px;
+  padding: 0 8px;
+  border: 1px solid #cfcec9;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.bf-control input[type='range'] {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.bf-toolbar .bf-note {
+  flex: 1 1 100%;
+}
+.bf-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--mute);
+}
+.bf-mute {
+  color: var(--mute);
+}
+
+/* ---------- banner & tiles ---------- */
+.bf-banner {
+  padding: 12px 16px;
+  border: 1px solid #f0d48a;
+  border-radius: 12px;
+  background: #fff5dc;
+  color: var(--warn-ink);
+  line-height: 1.5;
+}
+.bf-banner strong {
+  font-family: var(--sans);
+  font-style: italic;
+  font-weight: normal;
+  font-size: 1.05em;
+}
+.bf-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+}
+.bf-tile {
+  padding-bottom: 12px;
+}
+.bf-tile .db-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.db-card--na .db-card__value {
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+.bf-level {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.bf-level--normal { color: var(--good-ink); background: #e9f7e9; }
+.bf-level--elevated { color: var(--warn-ink); background: #fff5dc; }
+.bf-level--high { color: var(--bad); background: #fdeaea; }
+.bf-level--na { color: var(--mute); background: var(--soft); }
+.bf-delta {
+  font-variant-numeric: tabular-nums;
+}
+.bf-delta--up { color: var(--bad); }
+.bf-delta--down { color: var(--good-ink); }
+
+/* ---------- section tabs ---------- */
+.bf-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+.bf-tabs button {
+  padding: 10px 14px 9px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bf-tabs button:hover {
+  color: var(--ink);
+}
+.bf-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+}
+
+/* ---------- pipeline flow ---------- */
+.bf-flow-panel .db-panel__body {
+  min-height: 0;
+}
+.bf-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 0;
+  margin: 6px 4px 4px;
+  padding: 0;
+  list-style: none;
+}
+.bf-flow li {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--ink-2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.bf-flow li + li::before {
+  content: '→';
+  margin: 0 10px 0 -2px;
+  color: var(--mute);
+}
+.bf-flow li + li {
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.bf-flow__me {
+  background: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: #fff !important;
+  font-family: var(--sans);
+  font-style: italic;
+}
+.bf-flow__me::before {
+  color: #fff !important;
+}
+.bf-strips {
+  margin-top: 14px;
+}
+.bf-dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 6px 4px;
+  font-size: 13px;
+}
+.bf-dl dt {
+  color: var(--mute);
+}
+.bf-dl dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- sensors ---------- */
+.bf-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 4px 10px;
+}
+.bf-multiples {
+  display: grid;
+  gap: 6px;
+}
+.bf-multiple {
+  margin: 0;
+}
+.bf-multiple figcaption {
+  margin: 6px 4px 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.bf-multiple figcaption span {
+  color: var(--mute);
+}
+
+/* ---------- feature table ---------- */
+.bf-wide-table {
+  max-height: 560px;
+}
+.bf-wide-table th:first-child,
+.bf-wide-table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #fff;
+  box-shadow: 1px 0 0 var(--line);
+}
+.bf-wide-table th:first-child {
+  z-index: 2;
+}

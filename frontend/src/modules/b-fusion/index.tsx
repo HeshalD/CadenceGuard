@@ -1,5 +1,6 @@
 import type { DashboardModule } from '../../dashboard/module'
 import HealthIndices from './HealthIndices'
+import LiveView from './LiveView'
 
 const module: DashboardModule = {
   id: 'b-fusion',
@@ -10,7 +11,10 @@ const module: DashboardModule = {
   order: 30,
   // Hidden until the fused_features bucket is readable with the dashboard's token.
   isAvailable: (ctx) => ctx.health.data?.fused_bucket_readable ?? false,
-  pages: [{ path: '', label: 'Health indices', element: <HealthIndices /> }],
+  pages: [
+    { path: '', label: 'Live view', element: <LiveView /> },
+    { path: 'health', label: 'Health indices', element: <HealthIndices /> },
+  ],
 }
 
 export default module
