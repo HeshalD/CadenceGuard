@@ -1,0 +1,80 @@
+#!/bin/bash
+# On-box watchdog, run every minute by cadenceguard-healthcheck.timer.
+#
+# * restarts a HUNG API (systemd only restarts a crashed one): 3 failed /health checks in a row
+# * logs (journal tag `cadenceguard-health`) when a service is down, disk/memory is low, a backup
+#   is stale, or no telemetry has reached Influx for a while
+# Problems are logged once, then repeated every 30 minutes while they persist, and a
+# "recovered" line is logged when they clear. Read them with:
+#   journalctl -t cadenceguard-health --since "1 day ago"
+# This cannot detect the whole machine being down; use an external monitor on /health for that.
+set -uo pipefail
+
+STATE=/run/cadenceguard-health
+mkdir -p "$STATE"
+
+say() { logger -t cadenceguard-health -p "user.$1" -- "$2"; }
+
+alert() {   # alert <key> <level> <message>
+  local f="$STATE/alert.$1" now; now=$(date +%s)
+  if [ ! -f "$f" ] || [ $((now - $(cat "$f"))) -ge 1800 ]; then
+    say "$2" "$3"
+    echo "$now" > "$f"
+  fi
+}
+ok() {      # ok <key>
+  local f="$STATE/alert.$1"
+  if [ -f "$f" ]; then say notice "recovered: $1"; rm -f "$f"; fi
+}
+
+# ---- API liveness (and restart on hang) -----------------------------------------------------
+api_healthy=0
+if curl -fsS -m 5 http://127.0.0.1:8000/health > /dev/null 2>&1; then
+  api_healthy=1
+  echo 0 > "$STATE/api.fails"
+  ok api
+else
+  n=$(( $(cat "$STATE/api.fails" 2> /dev/null || echo 0) + 1 ))
+  echo "$n" > "$STATE/api.fails"
+  alert api err "API /health failed ($n in a row)"
+  if [ "$n" -ge 3 ]; then
+    say err "restarting cadenceguard-api after $n failed health checks"
+    systemctl restart cadenceguard-api
+    echo 0 > "$STATE/api.fails"
+  fi
+fi
+
+# ---- services ---------------------------------------------------------------------------------
+for s in influxdb postgresql mosquitto telegraf nginx cadenceguard-api; do
+  if systemctl is-active --quiet "$s"; then ok "svc_$s"; else alert "svc_$s" err "service $s is not active"; fi
+done
+
+# ---- resources --------------------------------------------------------------------------------
+disk=$(df --output=pcent / | tail -1 | tr -dc '0-9')
+if [ "${disk:-0}" -ge 85 ]; then alert disk warning "root disk is ${disk}% full"; else ok disk; fi
+
+mem=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
+if [ "${mem:-9999}" -lt 150 ]; then alert mem warning "only ${mem} MB of memory available"; else ok mem; fi
+
+# ---- backups are fresh (nightly job, so allow 30 h) ---------------------------------------------
+for d in postgres influx; do
+  newest=$(find "/var/backups/cadenceguard/$d/daily" -type f -printf '%T@\n' 2> /dev/null | sort -n | tail -1)
+  if [ -z "$newest" ] || [ $(( ($(date +%s) - ${newest%.*}) / 3600 )) -ge 30 ]; then
+    alert "backup_$d" err "no $d backup newer than 30 hours"
+  else
+    ok "backup_$d"
+  fi
+done
+
+# ---- telemetry is flowing (every 5 minutes, only if the API is up) -----------------------------
+if [ "$api_healthy" = 1 ] && [ $(( 10#$(date +%M) % 5 )) -eq 0 ]; then
+  newest=$(curl -fsS -m 15 http://127.0.0.1:8000/api/v1/monitoring/pumps 2> /dev/null \
+           | grep -o '"last_seen":"[^"]*"' | cut -d'"' -f4 | sort -r | head -1)
+  if [ -n "$newest" ]; then
+    age=$(( ($(date +%s) - $(date -d "$newest" +%s)) / 60 ))
+    if [ "$age" -ge 30 ]; then alert telemetry warning "no telemetry in Influx for ${age} minutes (last seen $newest)"; else ok telemetry; fi
+  else
+    alert telemetry warning "could not read last_seen from the monitoring API"
+  fi
+fi
+exit 0

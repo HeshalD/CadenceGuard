@@ -82,6 +82,6 @@ class SpaStaticFiles(StaticFiles):
 _dist = Path(settings.frontend_dist) if settings.frontend_dist else (
     Path(__file__).resolve().parents[2] / "frontend" / "dist"
 )
-if (_dist / "index.html").is_file():
+if settings.serve_frontend and (_dist / "index.html").is_file():
     # Mounted last so every API route above wins.
     app.mount("/", SpaStaticFiles(directory=_dist, html=True), name="frontend")

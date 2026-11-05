@@ -1,0 +1,14 @@
+#!/bin/bash
+# Forced command for the CI deploy key (see authorized_keys written by bootstrap.sh).
+# The key can do exactly two things: "backend <sha>" or "frontend <sha>", with the release
+# tarball on stdin. Nothing else, no shell, no port forwarding.
+set -euo pipefail
+
+cmd="${SSH_ORIGINAL_COMMAND:-}"
+
+if [[ "$cmd" =~ ^(backend|frontend)\ ([0-9a-f]{7,40})$ ]]; then
+  exec "/opt/cadenceguard/bin/release-${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+fi
+
+echo "deploy-entry: rejected command" >&2
+exit 1

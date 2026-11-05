@@ -1,0 +1,7 @@
+[Unit]
+Description=CadenceGuard on-box health watchdog
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cadenceguard-healthcheck
+Nice=10

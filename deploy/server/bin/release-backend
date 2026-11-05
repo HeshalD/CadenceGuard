@@ -1,0 +1,94 @@
+#!/bin/bash
+# Release the backend. Usage: release-backend <git-sha>   (release tarball on stdin)
+#
+#   releases/<sha>/   code + its own virtualenv (kept for the last 5 releases)
+#   current           symlink to the live release
+#
+# Steps: unpack -> venv + locked deps -> (migrations) -> flip symlink -> restart -> health check.
+# If the health check fails the previous release is restored.
+set -euo pipefail
+
+SHA="${1:?usage: release-backend <sha>}"
+ROOT=/opt/cadenceguard
+REL="$ROOT/releases/$SHA"
+HEALTH_URL="http://127.0.0.1:8000/health"
+KEEP=5
+
+export UV_PYTHON_INSTALL_DIR="$ROOT/python"
+export UV_CACHE_DIR="$ROOT/.uv-cache"
+export UV_PYTHON_PREFERENCE=only-managed
+
+# One deploy at a time.
+exec 9>"$ROOT/.backend-deploy.lock"
+flock -n 9 || { echo "another backend deploy is running" >&2; exit 1; }
+
+log() { echo "[release-backend] $*"; }
+
+wait_healthy() {
+  for _ in $(seq 1 30); do
+    if curl -fsS -m 2 "$HEALTH_URL" > /dev/null 2>&1; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
+PREV="$(readlink -f "$ROOT/current" 2> /dev/null || true)"
+
+log "unpacking $SHA"
+rm -rf "$REL.tmp"
+mkdir -p "$REL.tmp"
+tar -xz -C "$REL.tmp"
+[ -d "$REL.tmp/app" ] && [ -f "$REL.tmp/requirements.lock" ] || { echo "archive is missing app/ or requirements.lock" >&2; exit 1; }
+rm -rf "$REL"
+mv "$REL.tmp" "$REL"
+cd "$REL"
+
+log "creating virtualenv (python 3.12) and installing locked dependencies"
+uv venv --quiet --python 3.12 .venv
+uv pip install --quiet --python .venv/bin/python -r requirements.lock
+
+if compgen -G "migrations/versions/*.py" > /dev/null; then
+  log "migrations found: backing up the database first"
+  install -d -m 700 "$ROOT/shared/pre-migration"
+  PGPASSFILE="$ROOT/shared/.pgpass" pg_dump -h 127.0.0.1 -U cadenceguard -Fc cadenceguard \
+    > "$ROOT/shared/pre-migration/pre-$SHA-$(date -u +%Y%m%dT%H%M%SZ).dump"
+  set -a
+  # shellcheck disable=SC1091
+  . "$ROOT/shared/.env"
+  set +a
+  log "alembic upgrade head"
+  .venv/bin/alembic upgrade head
+fi
+
+log "switching current -> $SHA"
+ln -sfn "$REL" "$ROOT/current.new"
+mv -T "$ROOT/current.new" "$ROOT/current"
+sudo -n /usr/bin/systemctl restart cadenceguard-api
+
+if wait_healthy; then
+  log "healthy: $SHA is live"
+else
+  echo "[release-backend] health check FAILED for $SHA" >&2
+  systemctl status cadenceguard-api --no-pager -l 2>&1 | tail -15 >&2 || true
+  journalctl -u cadenceguard-api -n 25 --no-pager 2>&1 | tail -25 >&2 || true
+  if [ -n "$PREV" ] && [ -d "$PREV" ]; then
+    echo "[release-backend] rolling back to $PREV" >&2
+    ln -sfn "$PREV" "$ROOT/current.new"
+    mv -T "$ROOT/current.new" "$ROOT/current"
+    sudo -n /usr/bin/systemctl restart cadenceguard-api
+    if wait_healthy; then
+      echo "[release-backend] ROLLED BACK, previous release is serving again" >&2
+      rm -rf "$REL"   # don't keep the failed release around
+    else echo "[release-backend] rollback ALSO unhealthy, investigate" >&2; fi
+  else
+    echo "[release-backend] no previous release to roll back to" >&2
+  fi
+  exit 1
+fi
+
+# Keep the newest $KEEP releases (never the live one).
+LIVE="$(readlink -f "$ROOT/current")"
+ls -1dt "$ROOT"/releases/*/ 2> /dev/null | sed 's#/$##' | tail -n +$((KEEP + 1)) | while read -r old; do
+  [ "$(readlink -f "$old")" = "$LIVE" ] || rm -rf "$old"
+done
+log "done"

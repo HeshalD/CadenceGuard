@@ -31,8 +31,10 @@ class Settings(BaseSettings):
     # Optional HTTP Basic Auth for the whole app. Enabled only when both are set.
     dash_user: str = ""
     dash_password: SecretStr = SecretStr("")
-    # Built frontend served by FastAPI in production. Empty = ../frontend/dist.
+    # Built frontend served by FastAPI. Empty = ../frontend/dist. Set SERVE_FRONTEND=false when a
+    # reverse proxy (nginx) serves the static files instead, as on the production server.
     frontend_dist: str = ""
+    serve_frontend: bool = True
     host: str = "127.0.0.1"
     port: int = 8000
 

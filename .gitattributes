@@ -1,0 +1,5 @@
+# Server-side scripts and configs must keep LF line endings (Windows autocrlf would break them on Linux).
+deploy/** text eol=lf
+.github/** text eol=lf
+*.sh text eol=lf
+backend/requirements.lock text eol=lf

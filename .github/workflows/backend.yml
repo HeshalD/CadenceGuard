@@ -1,0 +1,68 @@
+name: Backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "deploy/server/**"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+  workflow_dispatch:
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
+      - name: Install locked dependencies plus test tools
+        run: pip install -r requirements.lock pytest httpx
+      - name: Tests
+        run: python -m pytest -q
+    # When the first Alembic migration exists, add a Postgres service container here and a step
+    # that runs `alembic upgrade head` from an empty database plus `alembic check` for drift.
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Package and release
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          set -euo pipefail
+          tar -czf - -C backend \
+              --exclude='__pycache__' --exclude='*.pyc' --exclude='.venv' --exclude='tests' \
+              --exclude='*.egg-info' --exclude='.pytest_cache' \
+              app pyproject.toml requirements.lock alembic.ini migrations \
+            | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "cadence-deploy@${DEPLOY_HOST}" "backend ${GITHUB_SHA}"
+      - name: Public health check
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: curl -fsS --retry 5 --retry-delay 3 "${SITE_URL:-https://cadenceguard.duckdns.org}/health"

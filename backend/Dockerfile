@@ -1,3 +1,5 @@
+# DEVELOPMENT ONLY. Production does not use Docker: the API runs under systemd on the EC2 box
+# (see docs/deployment.md). Note this CMD binds 0.0.0.0 without the Basic Auth guard in app.serve.
 FROM python:3.11-slim
 WORKDIR /srv
 COPY pyproject.toml ./

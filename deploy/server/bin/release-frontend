@@ -1,0 +1,34 @@
+#!/bin/bash
+# Release the frontend. Usage: release-frontend <git-sha>   (tarball of dist/ on stdin)
+#
+#   /var/www/cadenceguard/releases/<sha>/   one folder per build (last 5 kept)
+#   /var/www/cadenceguard/current           symlink nginx serves from
+#
+# Static files only, so there is nothing to restart. Rollback = point `current` at an older release.
+set -euo pipefail
+
+SHA="${1:?usage: release-frontend <sha>}"
+ROOT=/var/www/cadenceguard
+REL="$ROOT/releases/$SHA"
+KEEP=5
+
+exec 9>"$ROOT/.frontend-deploy.lock"
+flock -n 9 || { echo "another frontend deploy is running" >&2; exit 1; }
+
+echo "[release-frontend] unpacking $SHA"
+rm -rf "$REL.tmp"
+mkdir -p "$REL.tmp"
+tar -xz -C "$REL.tmp"
+[ -f "$REL.tmp/index.html" ] || { echo "archive has no index.html" >&2; exit 1; }
+chmod -R a+rX "$REL.tmp"
+rm -rf "$REL"
+mv "$REL.tmp" "$REL"
+
+ln -sfn "$REL" "$ROOT/current.new"
+mv -T "$ROOT/current.new" "$ROOT/current"
+echo "[release-frontend] live: $SHA"
+
+LIVE="$(readlink -f "$ROOT/current")"
+ls -1dt "$ROOT"/releases/*/ 2> /dev/null | sed 's#/$##' | tail -n +$((KEEP + 1)) | while read -r old; do
+  [ "$(readlink -f "$old")" = "$LIVE" ] || rm -rf "$old"
+done
