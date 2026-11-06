@@ -159,6 +159,12 @@ def notes(db, **where):
     return list(db.scalars(stmt))
 
 
+@pytest.fixture(autouse=True)
+def email_off_by_default(monkeypatch):
+    """Tests must not depend on the developer's own .env (which may have real SMTP settings)."""
+    monkeypatch.setattr(get_settings(), "smtp_host", "")
+
+
 @pytest.fixture()
 def email_on(monkeypatch):
     s = get_settings()

@@ -21,6 +21,7 @@ _bearer = HTTPBearer(auto_error=False)
 class AuthUser:
     id: uuid.UUID
     role: str
+    sid: uuid.UUID | None = None  # which sign-in session this request belongs to
 
 
 def _unauthorized(detail: str) -> HTTPException:
@@ -41,7 +42,7 @@ def get_current_user(
         claims = decode_access_token(creds.credentials)
     except TokenError:
         raise _unauthorized("Invalid or expired token") from None
-    return AuthUser(id=claims.user_id, role=claims.role)
+    return AuthUser(id=claims.user_id, role=claims.role, sid=claims.sid)
 
 
 def require_user(user: AuthUser = Depends(get_current_user)) -> AuthUser:

@@ -94,9 +94,12 @@ class TokenError(Exception):
 class AccessClaims:
     user_id: uuid.UUID
     role: str
+    sid: uuid.UUID | None = None  # the sign-in session (refresh token family) this token belongs to
 
 
-def create_access_token(user_id: uuid.UUID, role: str, *, now: datetime | None = None) -> tuple[str, int]:
+def create_access_token(
+    user_id: uuid.UUID, role: str, *, now: datetime | None = None, sid: uuid.UUID | None = None
+) -> tuple[str, int]:
     """Return (token, lifetime in seconds)."""
     ttl = timedelta(minutes=get_settings().access_token_ttl_minutes)
     issued = now or datetime.now(timezone.utc)
@@ -108,6 +111,8 @@ def create_access_token(user_id: uuid.UUID, role: str, *, now: datetime | None =
         "iat": issued,
         "exp": issued + ttl,
     }
+    if sid is not None:
+        payload["sid"] = str(sid)
     return jwt.encode(payload, _signing_secret(), algorithm="HS256"), int(ttl.total_seconds())
 
 
@@ -123,7 +128,8 @@ def decode_access_token(token: str) -> AccessClaims:
         )
         if data.get("typ") != ACCESS_TYPE or data.get("role") not in ROLE_RANK:
             raise TokenError("wrong token type")
-        return AccessClaims(user_id=uuid.UUID(data["sub"]), role=data["role"])
+        sid = uuid.UUID(data["sid"]) if data.get("sid") else None
+        return AccessClaims(user_id=uuid.UUID(data["sub"]), role=data["role"], sid=sid)
     except (jwt.PyJWTError, ValueError, KeyError) as exc:
         raise TokenError(str(exc)) from exc
 

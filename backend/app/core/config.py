@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     # random, stored hashed in the database and sent only as an httpOnly cookie.
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 14
+    # Phones stay signed in longer. Each refresh renews this; session_max_days is the hard cap on one session.
+    mobile_refresh_token_ttl_days: int = 90
+    session_max_days: int = 365
+    # Signing in on an 11th phone signs out the least recently used one.
+    max_mobile_sessions: int = 10
     # Set COOKIE_SECURE=false only for plain-http local development.
     cookie_secure: bool = True
     # Sign-in throttle: this many failures for one email within the window blocks further attempts.

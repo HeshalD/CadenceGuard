@@ -11,7 +11,7 @@ from app.core.auth import AuthUser, require_role
 from app.db.models import User
 from app.db.session import get_db
 from app.platform_services.auth.schemas import UserOut
-from app.shared.accounts import UserError
+from app.shared.accounts import UserError, audit, revoke_all_sessions
 
 from . import service
 from .schemas import PasswordSet, UserCreate, UserUpdate
@@ -109,5 +109,18 @@ def reset_password(
     except UserError as e:
         db.rollback()
         raise _as_http(e) from None
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{user_id}/revoke-sessions", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_sessions(
+    user_id: uuid.UUID, request: Request, admin: User = Depends(current_admin), db: Session = Depends(get_db)
+) -> Response:
+    """Sign a user out of every browser and phone (a lost phone, a leaver). Their access tokens still work
+    for up to 15 minutes; they cannot be renewed."""
+    user = _get_or_404(db, user_id)
+    revoke_all_sessions(db, user.id)
+    audit(db, "sessions_revoked_by_admin", actor_id=admin.id, subject=user.email, ip=_ip(request))
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

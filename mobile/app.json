@@ -44,7 +44,16 @@
       "typedRoutes": true
     },
     "extra": {
-      "apiUrl": "https://cadenceguard.duckdns.org"
-    }
+      "apiUrl": "https://cadenceguard.duckdns.org",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "745f4a96-b543-412e-9e02-8e7aa304b1b7"
+      }
+    },
+    "owner": "heshald"
   }
 }
