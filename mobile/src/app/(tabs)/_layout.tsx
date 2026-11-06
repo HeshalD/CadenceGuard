@@ -1,30 +1,23 @@
 import { Tabs } from 'expo-router'
 import { api } from '../../lib/api'
 import { useResource } from '../../lib/useResource'
-import { colors } from '../../ui/theme'
+import { TabBar } from '../../ui/TabBar'
 
 export default function TabsLayout() {
   const summary = useResource(() => api.summary(), 'summary')
   const active = summary.data?.total ?? 0
   return (
     <Tabs
+      tabBar={(props) => <TabBar {...props} />}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.ink,
-        tabBarInactiveTintColor: colors.mute,
-        tabBarLabelStyle: { fontSize: 13 },
-        tabBarIconStyle: { display: 'none' },
-        tabBarStyle: { height: 56, borderTopColor: colors.line },
-        tabBarItemStyle: { justifyContent: 'center' },
+        animation: 'shift', // screens slide sideways along with the bulb
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen
-        name="alerts"
-        options={{ title: 'Alerts', tabBarBadge: active > 0 ? active : undefined, tabBarBadgeStyle: { backgroundColor: colors.bad } }}
-      />
+      <Tabs.Screen name="alerts" options={{ title: 'Alerts', tabBarBadge: active > 0 ? active : undefined }} />
       <Tabs.Screen name="charts" options={{ title: 'Charts' }} />
-      <Tabs.Screen name="more" options={{ title: 'More' }} />
+      <Tabs.Screen name="more" options={{ title: 'Settings' }} />
     </Tabs>
   )
 }

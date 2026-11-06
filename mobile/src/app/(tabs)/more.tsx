@@ -1,9 +1,11 @@
 import { useRouter } from 'expo-router'
-import { Alert as Dialog, Linking, Pressable, Text, View } from 'react-native'
+import { Alert as Dialog, Linking, Pressable, View } from 'react-native'
+import { Text } from '../../ui/Text'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { API_URL, APP_VERSION } from '../../lib/config'
 import { useResource } from '../../lib/useResource'
+import { Icon } from '../../ui/brand'
 import { Button, Card, H2, Screen, Title, styles } from '../../ui/components'
 import { colors } from '../../ui/theme'
 
@@ -20,7 +22,7 @@ function Item({ title, sub, badge, onPress }: { title: string; sub?: string; bad
             <Text style={{ color: '#fff', fontSize: 12 }}>{badge}</Text>
           </View>
         ) : null}
-        <Text style={{ color: colors.mute, fontSize: 18 }}>›</Text>
+        <Icon name="chevron" size={18} color={colors.mute} />
       </View>
     </Pressable>
   )
@@ -55,7 +57,7 @@ export default function More() {
 
   return (
     <Screen resource={unread}>
-      <Title sub={user?.email}>{user?.full_name ?? 'Account'}</Title>
+      <Title eyebrow="Settings" sub={user?.email}>{user?.full_name ?? 'Account'}</Title>
       {offline ? <Text style={styles.mute}>Offline: showing saved data until the connection returns.</Text> : null}
       <Card style={{ paddingVertical: 4 }}>
         <Text style={[styles.mute, { paddingTop: 8 }]}>Role: {user?.role}</Text>

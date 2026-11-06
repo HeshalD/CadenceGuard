@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router'
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
+import { Text } from '../ui/Text'
 import { api } from '../lib/api'
 import { ago } from '../lib/sensors'
 import { useResource } from '../lib/useResource'

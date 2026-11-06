@@ -1,5 +1,8 @@
 # CadenceGuard mobile app
 
+> The full record of version 1 (what was built, design, release, install guide for researchers, limits) is in
+> [mobile-app-v1.md](mobile-app-v1.md). This page is the developer how-to.
+
 Expo (React Native, TypeScript) app in [`mobile/`](../mobile). It talks to the same API as the website
 (`https://cadenceguard.duckdns.org/api/v1`). Android is the first target; iOS needs a paid Apple Developer
 account and is not set up.
@@ -13,7 +16,7 @@ account and is not set up.
 | Pump | The nine sensor tiles with live values; tap a tile for its chart |
 | Alerts | Active and resolved; open one to read it, and (operators and admins) Acknowledge or Resolve |
 | Charts | Any sensor of any pump over 15 min, 1 h, 6 h or 24 h |
-| More | Notifications inbox, signed-in devices (sign out a lost phone), push status, sign out |
+| Settings | Notifications inbox, signed-in devices (sign out a lost phone), push status, sign out |
 
 **Offline.** Every read is saved on the phone. With no connection the screens show the last saved data with
 an "Offline, showing what was saved N min ago" banner; pull down to retry. The saved data is per user and is
@@ -49,8 +52,9 @@ One-time setup (you do these; they need your accounts):
 3. Firebase (Android push goes through Google's FCM):
    * <https://console.firebase.google.com> > create a project (free).
    * Add an **Android app** with the package name `com.cadenceguard.app`.
-   * Download `google-services.json` into `mobile/` (it is listed in `.gitignore` territory; do not commit it
-     if you consider the project id sensitive, though it is not a secret key).
+   * Download `google-services.json` into `mobile/` and commit it (client configuration, not a secret; EAS only
+     uploads files git can see). Never commit the service-account private key: `*-firebase-adminsdk-*.json` is
+     git-ignored.
    * In `app.json` add `"googleServicesFile": "./google-services.json"` under `expo.android`.
    * Create an FCM V1 service account key and upload it to Expo: follow
      <https://docs.expo.dev/push-notifications/fcm-credentials/> (`eas credentials`).
@@ -63,7 +67,7 @@ npx eas-cli@latest build -p android --profile preview     # a cloud build, ~10-2
 ```
 
 When it finishes, open the link it prints **on your phone**, download the `.apk` and install it (allow "install
-unknown apps" for your browser when asked). Sign in, allow notifications when asked, and the **More** tab should
+unknown apps" for your browser when asked). Sign in, allow notifications when asked, and the **Settings** tab should
 say "Push notifications are on".
 
 ## Testing push
@@ -72,7 +76,7 @@ say "Push notifications are on".
 2. Make an alert happen (for example a test rule on the website, "temperature above 0").
 3. The phone should show the notification within about a minute; tapping it opens that alert.
 
-If nothing arrives, check in this order: the **More** tab says push is on; the server has a `push` row for you
+If nothing arrives, check in this order: the **Settings** tab says push is on; the server has a `push` row for you
 (`select channel,status,last_error from notifications order by created_at desc limit 5`); the FCM key is uploaded
 to Expo; the phone has notifications allowed for the app.
 

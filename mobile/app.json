@@ -3,7 +3,7 @@
     "name": "CadenceGuard",
     "slug": "cadenceguard",
     "scheme": "cadenceguard",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -19,6 +19,7 @@
     },
     "android": {
       "package": "com.cadenceguard.app",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#ffffff",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -38,7 +39,8 @@
           "icon": "./assets/notification-icon.png",
           "color": "#0b0b0b"
         }
-      ]
+      ],
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true

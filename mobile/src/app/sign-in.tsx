@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native'
+import { Text } from '../ui/Text'
 import { ApiError, OfflineError } from '../lib/http'
 import { useAuth } from '../lib/auth'
+import { BrandHeader, Eyebrow } from '../ui/brand'
 import { Button, PlusBackground, styles } from '../ui/components'
 import { colors } from '../ui/theme'
 
@@ -35,8 +37,9 @@ export default function SignIn() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }} keyboardShouldPersistTaps="handled">
           <View style={[styles.card, { gap: 14, padding: 22 }]}>
-            <Text style={styles.h1}>CadenceGuard</Text>
-            <Text style={styles.mute}>Sign in with the account you use on the website.</Text>
+            <BrandHeader />
+            <Eyebrow>Sign in</Eyebrow>
+            <Text style={styles.mute}>Use the account you use on the website.</Text>
             <View style={{ gap: 5 }}>
               <Text style={{ color: colors.ink2, fontSize: 13 }}>Email</Text>
               <TextInput
@@ -77,11 +80,12 @@ export default function SignIn() {
 }
 
 const input = {
-  height: 44,
-  borderWidth: 1,
-  borderColor: '#cfcdc6',
-  borderRadius: 8,
-  paddingHorizontal: 12,
+  height: 50,
+  borderWidth: 2,
+  borderColor: '#0b0b0b',
+  borderRadius: 14,
+  paddingHorizontal: 14,
+  fontFamily: 'Coolvetica',
   fontSize: 16,
   backgroundColor: '#fff',
   color: colors.ink,

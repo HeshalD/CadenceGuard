@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
+import { Text } from '../../ui/Text'
 import { api } from '../../lib/api'
 import { formatValue, SENSOR_VIEWS } from '../../lib/sensors'
 import type { LatestOut, PumpSensorHealth } from '../../lib/types'

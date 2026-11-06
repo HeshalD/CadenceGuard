@@ -1,12 +1,13 @@
 import * as Notifications from 'expo-notifications'
 import { Stack, useRouter, useSegments } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { AuthProvider, useAuth } from '../lib/auth'
 import { alertIdOf, installForegroundHandler, setupNotificationChannels } from '../lib/push'
 import { Loading } from '../ui/components'
+import { Splash } from '../ui/Splash'
 
 installForegroundHandler()
 
@@ -60,11 +61,15 @@ function Gate() {
 }
 
 export default function RootLayout() {
+  // The splash lives in this state, which exists once per launch: it plays when the app is opened from closed
+  // and not when it is switched back to from another app.
+  const [splash, setSplash] = useState(true)
   return (
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar style="dark" />
         <Gate />
+        {splash && <Splash onDone={() => setSplash(false)} />}
       </AuthProvider>
     </SafeAreaProvider>
   )

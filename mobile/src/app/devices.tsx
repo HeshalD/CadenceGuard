@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Alert as Dialog, Text } from 'react-native'
+import { Alert as Dialog } from 'react-native'
+import { Text } from '../ui/Text'
 import { api } from '../lib/api'
 import { ago } from '../lib/sensors'
 import type { DeviceSession } from '../lib/types'

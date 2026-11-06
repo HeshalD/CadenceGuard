@@ -1,19 +1,28 @@
-import type { ReactNode } from 'react'
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Animated, Easing, Pressable, RefreshControl, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg'
+import { F } from '../lib/fonts'
 import { agoMs } from '../lib/sensors'
 import type { Resource } from '../lib/useResource'
 import type { Severity } from '../lib/types'
-import { colors, radius, severityBg, severityColor, severityInk } from './theme'
+import { Eyebrow, Icon, INK, Mark, MUTE, PillButton, RULE, Tag } from './brand'
+import { pauseClock } from './landing/clock'
+import { TopBar } from './Profile'
+import { useWaterClock } from './landing/useWaterClock'
+import { Text } from './Text'
+import { colors, radius, severityColor } from './theme'
+
+/** Distance between pluses. The website uses 32; the app spreads them a little further apart. */
+const PLUS_TILE = 44
 
 /** The website's plus-matrix, drawn behind a screen. */
 export function PlusBackground() {
   return (
     <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
       <Defs>
-        <Pattern id="plus" width={32} height={32} patternUnits="userSpaceOnUse">
-          <Path d="M16 13v6M13 16h6" stroke={colors.plus} strokeWidth={1} strokeLinecap="round" fill="none" />
+        <Pattern id="plus" width={PLUS_TILE} height={PLUS_TILE} patternUnits="userSpaceOnUse">
+          <Path d={`M${PLUS_TILE / 2} ${PLUS_TILE / 2 - 3}v6M${PLUS_TILE / 2 - 3} ${PLUS_TILE / 2}h6`} stroke={colors.plus} strokeWidth={1} strokeLinecap="round" fill="none" />
         </Pattern>
       </Defs>
       <Rect width="100%" height="100%" fill="#fff" />
@@ -25,20 +34,27 @@ export function PlusBackground() {
 interface ScreenProps {
   children: ReactNode
   resource?: Resource<unknown>
-  /** Draw below the status bar and above the tab bar automatically. */
+  /** A main screen: draws below the status bar with the CadenceGuard logo and name at the top. */
   padTop?: boolean
+  /** Runs the drawn water animations (for screens that use a WaterWord). */
+  water?: boolean
 }
 
-/** A scrolling screen on the plus background with pull-to-refresh and the offline notice. */
-export function Screen({ children, resource, padTop = true }: ScreenProps) {
+/** A scrolling screen on the plus background with pull-to-refresh and the offline notice. Every main screen starts
+ * with the same CadenceGuard header, so the app looks like one thing. */
+export function Screen({ children, resource, padTop = true, water }: ScreenProps) {
   const insets = useSafeAreaInsets()
   return (
     <View style={{ flex: 1, backgroundColor: '#fff' }}>
       <PlusBackground />
+      {water ? <WaterClock /> : null}
       <ScrollView
-        contentContainerStyle={{ padding: 16, paddingTop: padTop ? insets.top + 12 : 16, paddingBottom: 40, gap: 12 }}
+        scrollEventThrottle={50}
+        onScroll={water ? () => pauseClock(220) : undefined}
+        contentContainerStyle={{ padding: 20, paddingTop: padTop ? insets.top + 14 : 20, paddingBottom: 40, gap: 16 }}
         refreshControl={resource ? <RefreshControl refreshing={resource.refreshing} onRefresh={resource.refresh} /> : undefined}
       >
+        {padTop ? <TopBar /> : null}
         {resource && <StaleBanner resource={resource} />}
         {children}
       </ScrollView>
@@ -46,12 +62,18 @@ export function Screen({ children, resource, padTop = true }: ScreenProps) {
   )
 }
 
+function WaterClock() {
+  useWaterClock()
+  return null
+}
+
 export function StaleBanner({ resource }: { resource: Resource<unknown> }) {
   if (resource.error && resource.data === undefined) return null
   if (resource.stale && resource.fetchedAt)
     return (
       <View style={[styles.banner, { backgroundColor: colors.warnBg, borderColor: '#f1d99a' }]}>
-        <Text style={{ color: colors.warnInk, fontSize: 13 }}>
+        <Icon name="info" size={18} color={colors.warnInk} />
+        <Text style={{ flex: 1, color: colors.warnInk, fontSize: 14, lineHeight: 20 }}>
           Offline. Showing what was saved {agoMs(resource.fetchedAt)}. Pull down to retry.
         </Text>
       </View>
@@ -59,15 +81,18 @@ export function StaleBanner({ resource }: { resource: Resource<unknown> }) {
   if (resource.error)
     return (
       <View style={[styles.banner, { backgroundColor: colors.badBg, borderColor: '#f0b9b9' }]}>
-        <Text style={{ color: colors.badInk, fontSize: 13 }}>Could not refresh: {resource.error}</Text>
+        <Icon name="alert" size={18} color={colors.badInk} />
+        <Text style={{ flex: 1, color: colors.badInk, fontSize: 14, lineHeight: 20 }}>Could not refresh: {resource.error}</Text>
       </View>
     )
   return null
 }
 
-export function Title({ children, sub }: { children: ReactNode; sub?: string }) {
+/** A page title: grey capitals above, big italic below, as on the website. */
+export function Title({ children, sub, eyebrow }: { children: ReactNode; sub?: string; eyebrow?: string }) {
   return (
-    <View style={{ gap: 2 }}>
+    <View style={{ gap: 6 }}>
+      {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
       <Text style={styles.h1}>{children}</Text>
       {sub ? <Text style={styles.mute}>{sub}</Text> : null}
     </View>
@@ -79,21 +104,24 @@ export function H2({ children }: { children: ReactNode }) {
 }
 
 export function Card({ children, style, onPress, accent }: { children: ReactNode; style?: ViewStyle; onPress?: () => void; accent?: string }) {
-  const inner = [styles.card, accent ? { borderLeftColor: accent, borderLeftWidth: 4 } : null, style]
-  if (!onPress) return <View style={inner}>{children}</View>
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [inner, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+  const body = (
+    <>
+      {accent ? <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 7, backgroundColor: accent }} /> : null}
       {children}
+    </>
+  )
+  const base = [styles.card, accent ? { paddingLeft: 22 } : null, style]
+  if (!onPress) return <View style={base}>{body}</View>
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [base, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+      {body}
     </Pressable>
   )
 }
 
+/** A severity tag: a coloured dot and the word, outlined in ink. */
 export function Pill({ severity, label }: { severity: Severity; label?: string }) {
-  return (
-    <View style={[styles.pill, { backgroundColor: severityBg(severity), borderColor: severityColor(severity) + '66' }]}>
-      <Text style={{ color: severityInk(severity), fontSize: 12 }}>{label ?? severity}</Text>
-    </View>
-  )
+  return <Tag dot={severityColor(severity)}>{label ?? severity}</Tag>
 }
 
 export function Dot({ color }: { color: string }) {
@@ -113,28 +141,14 @@ export function Button({
   disabled?: boolean
   busy?: boolean
 }) {
-  const solid = kind === 'solid'
-  const danger = kind === 'danger'
   return (
-    <Pressable
+    <PillButton
+      title={busy ? 'Please wait…' : title}
       onPress={onPress}
+      solid={kind === 'solid'}
       disabled={disabled || busy}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.button,
-        {
-          backgroundColor: solid ? colors.ink : '#fff',
-          borderColor: danger ? colors.bad : colors.ink,
-          opacity: disabled ? 0.4 : pressed ? 0.75 : 1,
-        },
-      ]}
-    >
-      {busy ? (
-        <ActivityIndicator color={solid ? '#fff' : colors.ink} />
-      ) : (
-        <Text style={{ color: solid ? '#fff' : danger ? colors.bad : colors.ink, fontSize: 15 }}>{title}</Text>
-      )}
-    </Pressable>
+      color={kind === 'danger' ? colors.bad : INK}
+    />
   )
 }
 
@@ -144,25 +158,39 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      style={[styles.chip, selected && { backgroundColor: colors.ink, borderColor: colors.ink }]}
+      style={[styles.chip, selected && { backgroundColor: INK }]}
     >
-      <Text style={{ color: selected ? '#fff' : colors.ink, fontSize: 13 }}>{label}</Text>
+      <Text style={{ fontFamily: F.cond, color: selected ? '#fff' : INK, fontSize: 13, letterSpacing: 1.8 }}>{label.toUpperCase()}</Text>
     </Pressable>
   )
 }
 
 export function ChipRow({ children }: { children: ReactNode }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 8, paddingVertical: 2, paddingHorizontal: 20 }}>
       {children}
     </ScrollView>
   )
 }
 
+/** The logo breathing, in place of a spinner. */
 export function Loading() {
+  const v = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    const run = Animated.loop(
+      Animated.sequence([
+        Animated.timing(v, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(v, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ]),
+    )
+    run.start()
+    return () => run.stop()
+  }, [v])
   return (
     <View style={{ padding: 40, alignItems: 'center' }}>
-      <ActivityIndicator color={colors.ink} />
+      <Animated.View style={{ opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] }) }}>
+        <Mark size={44} />
+      </Animated.View>
     </View>
   )
 }
@@ -170,48 +198,62 @@ export function Loading() {
 export function ErrorView({ resource }: { resource: Resource<unknown> }) {
   if (!resource.error || resource.data !== undefined) return null
   return (
-    <Card style={{ borderColor: '#f0b9b9' }}>
-      <Text style={{ color: colors.badInk }}>{resource.error}</Text>
-      <View style={{ height: 10 }} />
+    <Card style={{ borderColor: colors.bad }}>
+      <View style={styles.row}>
+        <Icon name="alert" size={20} color={colors.badInk} />
+        <Text style={{ flex: 1, color: colors.badInk, fontSize: 15, lineHeight: 22 }}>{resource.error}</Text>
+      </View>
       <Button title="Try again" kind="ghost" onPress={resource.refresh} />
     </Card>
   )
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <Text style={[styles.mute, { textAlign: 'center', padding: 24 }]}>{children}</Text>
+export function Empty({ children, icon = 'drop' }: { children: ReactNode; icon?: Parameters<typeof Icon>[0]['name'] }) {
+  return (
+    <View style={{ alignItems: 'center', gap: 12, padding: 28 }}>
+      <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: INK, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={30} />
+      </View>
+      <Text style={{ fontFamily: F.it, fontSize: 20, lineHeight: 28, color: INK, textAlign: 'center' }}>{children}</Text>
+    </View>
+  )
 }
 
 export const styles = StyleSheet.create({
-  h1: { fontSize: 28, color: colors.ink },
-  h2: { fontSize: 18, color: colors.ink, marginTop: 6 },
-  mute: { color: colors.mute, fontSize: 13, lineHeight: 18 },
-  body: { color: colors.ink2, fontSize: 14, lineHeight: 20 },
+  h1: { fontFamily: F.it, fontSize: 44, lineHeight: 56, color: INK },
+  h2: { fontFamily: F.it, fontSize: 26, lineHeight: 34, color: INK, marginTop: 6 },
+  mute: { color: MUTE, fontSize: 14, lineHeight: 20 },
+  body: { color: '#2b2b2a', fontSize: 15, lineHeight: 22 },
   card: {
     backgroundColor: '#fff',
-    borderRadius: radius.m,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: 14,
-    gap: 6,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: INK,
+    padding: 16,
+    gap: 8,
+    overflow: 'hidden',
   },
-  pill: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 1 },
+  pill: { alignSelf: 'flex-start', borderWidth: 1.5, borderColor: INK, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 3 },
   button: {
-    minHeight: 44,
-    paddingHorizontal: 18,
-    borderRadius: 10,
-    borderWidth: 1,
+    minHeight: 48,
+    paddingHorizontal: 24,
+    borderRadius: 999,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: 1.5,
+    borderColor: INK,
     backgroundColor: '#fff',
   },
-  banner: { padding: 10, borderRadius: 8, borderWidth: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  banner: { padding: 12, borderRadius: 14, borderWidth: 1.5, flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rule: { height: 1, backgroundColor: RULE },
 })
+
+// Keep the old import path working for screens that still read radius from here.
+export { radius }

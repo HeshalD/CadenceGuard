@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Alert as Dialog, Text, View } from 'react-native'
+import { Alert as Dialog, View } from 'react-native'
+import { Text } from '../../ui/Text'
 import { useAuth } from '../../lib/auth'
 import { api } from '../../lib/api'
 import { when } from '../../lib/format'

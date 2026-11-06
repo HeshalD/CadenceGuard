@@ -1,6 +1,6 @@
 {
   "name": "cadenceguard-mobile",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -8,6 +8,7 @@
     "expo-constants": "~58.0.15",
     "expo-dev-client": "~58.0.18",
     "expo-device": "~58.0.5",
+    "expo-font": "~58.0.11",
     "expo-linking": "~58.0.16",
     "expo-notifications": "~58.1.8",
     "expo-router": "~58.0.30",
