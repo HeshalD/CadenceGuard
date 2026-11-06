@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import Bell from '../alerts/Bell'
 import { useAuth } from './context'
 import { portalPath } from './portals'
 import './auth.css'
@@ -25,6 +26,8 @@ export default function AccountMenu() {
   }
 
   return (
+    <>
+    <Bell />
     <details className="au-menu" ref={ref}>
       <summary className="au-menu__btn" title={user.email}>
         {user.full_name}
@@ -35,6 +38,9 @@ export default function AccountMenu() {
           <span>{user.email}</span>
           <span className="au-chip">{user.role}</span>
         </div>
+        <Link to="/alerts" onClick={close}>
+          Alerts
+        </Link>
         <Link to="/account/password" onClick={close}>
           Change password
         </Link>
@@ -61,5 +67,6 @@ export default function AccountMenu() {
         </button>
       </div>
     </details>
+    </>
   )
 }

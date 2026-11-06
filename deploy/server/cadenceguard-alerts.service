@@ -1,0 +1,34 @@
+[Unit]
+Description=CadenceGuard alert worker (sensor health, alert rules, notifications)
+After=network-online.target postgresql.service influxdb.service cadenceguard-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cadenceguard
+Group=cadenceguard
+WorkingDirectory=/opt/cadenceguard/current
+EnvironmentFile=/opt/cadenceguard/shared/.env
+ExecStart=/opt/cadenceguard/current/.venv/bin/python -m app.alert_worker
+Restart=on-failure
+RestartSec=5
+# Finish the current cycle on a normal stop (SIGTERM), but never hang a deploy.
+TimeoutStopSec=30
+
+# Shares the small box with Influx, Postgres, Mosquitto, Telegraf and the API.
+MemoryMax=256M
+
+# Hardening (same as the API; it only needs the network and the database)
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,378 @@
+/* Alerts page, sensor health tiles and the notification bell. Builds on the .au-* classes in
+   platform/auth/auth.css and .pm-* in platform/pumps/pumps.css. Coolvetica only (no bold exists). */
+
+.al-bell,
+.al-bell__panel,
+.al-summary,
+.al-health,
+.al-list {
+  --ink: #0b0b0b;
+  --ink-2: #3d3c39;
+  --mute: #6b6a66;
+  --line: #e4e3df;
+  --soft: #f6f6f4;
+  --good-ink: #067a06;
+  --bad: #d03b3b;
+  --warn: #b27300;
+  font-family: var(--sans, 'Coolvetica', sans-serif);
+  font-synthesis: none;
+  color: var(--ink);
+}
+.al-bell button,
+.al-health select,
+.al-select select {
+  font-family: inherit;
+}
+.al-bell strong,
+.al-card strong,
+.al-tile strong,
+.al-count b {
+  font-weight: normal;
+}
+
+/* ---------- status dots and severity chips ---------- */
+.al-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1f9d3a;
+}
+.al-dot--critical {
+  background: var(--bad);
+}
+.al-dot--warning {
+  background: #e0a100;
+}
+.al-dot--info {
+  background: #8a8a85;
+}
+.al-dot--ok {
+  background: #1f9d3a;
+}
+.al-sev {
+  display: inline-block;
+  padding: 1px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+.al-sev--critical {
+  color: var(--bad);
+  background: #fdeaea;
+  border-color: #f0b9b9;
+}
+.al-sev--warning {
+  color: #8a5a00;
+  background: #fff5dc;
+  border-color: #f1d99a;
+}
+.al-sev--info {
+  color: var(--ink-2);
+  background: var(--soft);
+}
+
+/* ---------- bell ---------- */
+.al-bell {
+  position: relative;
+  display: inline-flex;
+}
+.al-bell__btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 26px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.al-bell__btn:hover,
+.al-bell__btn[aria-expanded='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.al-bell__count {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--bad);
+  color: #fff;
+  font-size: 11px;
+  line-height: 17px;
+  text-align: center;
+}
+.al-bell__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 50;
+  width: min(360px, calc(100vw - 24px));
+  max-height: 70vh;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(11, 11, 11, 0.12);
+}
+.al-bell__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.al-bell__empty {
+  margin: 0;
+  padding: 18px 14px;
+  color: var(--mute);
+  font-size: 13px;
+}
+.al-bell__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.al-bell__item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.al-bell__item:hover {
+  background: var(--soft);
+}
+.al-bell__item.is-unread {
+  background: #fafaf7;
+}
+.al-bell__item .al-dot {
+  margin-top: 5px;
+}
+.al-bell__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.al-bell__title {
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.al-bell__item.is-unread .al-bell__title::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  vertical-align: middle;
+}
+.al-bell__meta {
+  color: var(--mute);
+  font-size: 12px;
+}
+.al-bell__all {
+  display: block;
+  padding: 10px 14px;
+  text-align: center;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+/* ---------- summary and filters ---------- */
+.al-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.al-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 14px;
+}
+.al-count b {
+  font-size: 22px;
+}
+.al-count--critical b {
+  color: var(--bad);
+}
+.al-count--warning b {
+  color: var(--warn);
+}
+.al-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.al-select select {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #cfcdc6;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  text-transform: capitalize;
+}
+.al-stale {
+  color: var(--bad);
+  font-size: 13px;
+}
+
+/* ---------- sensor tiles ---------- */
+.al-health {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.al-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.al-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 10px;
+}
+.al-tile--ok {
+  border-left-color: #1f9d3a;
+}
+.al-tile--info {
+  border-left-color: #8a8a85;
+}
+.al-tile--warning {
+  border-left-color: #e0a100;
+}
+.al-tile--critical {
+  border-left-color: var(--bad);
+  background: #fffafa;
+}
+.al-tile__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.al-tile__node {
+  margin-left: auto;
+  font-size: 12px;
+}
+.al-tile__status {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.al-tile__why {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.al-tile__why.au-mute {
+  color: var(--mute);
+}
+
+/* ---------- alert cards ---------- */
+.al-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.al-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 10px;
+}
+.al-card--critical {
+  border-left-color: var(--bad);
+}
+.al-card--warning {
+  border-left-color: #e0a100;
+}
+.al-card--info {
+  border-left-color: #8a8a85;
+}
+.al-card.is-done {
+  opacity: 0.65;
+}
+.al-card.is-target {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.al-card__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.al-card__title {
+  font-size: 16px;
+}
+.al-card__msg {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.al-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--mute);
+  font-size: 12.5px;
+}
+.al-card__actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* On a phone the bell sits mid-header, so a panel anchored to it would run off the left edge:
+   pin it to the screen instead. */
+@media (max-width: 560px) {
+  .al-bell__panel {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: 56px;
+    width: auto;
+  }
+}

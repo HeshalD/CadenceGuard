@@ -68,12 +68,27 @@ uvicorn app.main:app --reload
 ```
 
 Then open the frontend and sign in at `/user` (viewers), `/operator` or `/admin`: each page admits only
-that role. Roles: `viewer` (look), `operator` (also act on alerts, later),
+that role. Roles: `viewer` (look), `operator` (also acknowledge and resolve alerts),
 `admin` (also manage users at `/admin/users`). More: `python -m app.cli --help`, and
 [docs/deployment.md](docs/deployment.md) for how sign-in works and the production steps.
 
 Admins can register pumps (the pump ID must equal the InfluxDB `pump_id` tag) and define alert rules at
-`/admin/pumps`; rules are only stored until the alert engine exists.
+`/admin/pumps`.
+
+### Alerts and sensor health
+
+A separate worker watches every active pump: it checks the nine sensors (stopped, stuck, impossible values,
+invalid flags, abnormal behaviour) and your alert rules, raises alerts, and notifies people (in-app bell and the
+`/alerts` page for everyone; email and mobile push for operators and admins). It needs PostgreSQL and the
+InfluxDB read token, like the API:
+
+```bash
+cd backend
+python -m app.alert_worker      # runs until stopped; checks every ALERT_CYCLE_S seconds (default 60)
+```
+
+Email stays off until `SMTP_HOST` is set (see `.env.example`). Details, thresholds and the go-live steps are in
+[docs/deployment.md](docs/deployment.md), 'Alerts, sensor health and notifications'.
 
 Tests that touch the database only run against a throwaway database whose name ends in `_test`:
 `DATABASE_URL=postgresql+psycopg://.../cadenceguard_test pytest`. Without it they are skipped.

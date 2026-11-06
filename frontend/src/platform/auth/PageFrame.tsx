@@ -17,6 +17,7 @@ export default function PageFrame({ title, children }: { title: string; children
         </Link>
         <nav className="au-top__right">
           <Link to="/dashboard">Dashboard</Link>
+          <Link to="/alerts">Alerts</Link>
           {hasRole('admin') && <Link to="/admin/users">Users</Link>}
           {hasRole('admin') && <Link to="/admin/pumps">Pumps and rules</Link>}
           <AccountMenu />

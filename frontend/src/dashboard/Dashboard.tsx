@@ -1,4 +1,5 @@
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo'
 import AccountMenu from '../platform/auth/AccountMenu'
 import { DashboardProvider } from './DashboardContext'
@@ -25,9 +26,20 @@ const LEGACY: Record<string, string> = {
   quality: 'a1-mechanical/quality',
 }
 
+// Redirects only if the browser is still on a dashboard address. This screen can finish loading (and mount its
+// redirect) just after someone clicked a link to another page: React Router keeps the old screen up while the
+// new page's code loads, and a redirect from the old screen would pull the person back. The real URL, already
+// changed by the click, is the truth.
 function Redirect({ to }: { to: string }) {
   const { search } = useLocation()
-  return <Navigate to={{ pathname: `/dashboard/${to}`, search }} replace />
+  const navigate = useNavigate()
+  const done = useRef(false)
+  useEffect(() => {
+    if (done.current || !window.location.pathname.startsWith('/dashboard')) return
+    done.current = true
+    navigate({ pathname: `/dashboard/${to}`, search }, { replace: true })
+  }, [navigate, to, search])
+  return null
 }
 
 function useAvailableModules(): DashboardModule[] {

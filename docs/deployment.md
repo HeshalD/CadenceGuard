@@ -185,7 +185,7 @@ against it.
   may require the condition to hold for a while, and has a severity (`info`, `warning`, `critical`) and a
   cooldown. It applies to one pump or to every pump. `kind` is `threshold` or `ml_score`; they are
   evaluated identically for now and the field is there so ML score rules can grow their own options later.
-* **Rules are only stored.** Evaluating them and raising alerts and notifications is the alert engine (R3).
+* Rules are evaluated by the alert engine (next section).
 
 **Who can do what:** everyone signed in can read pumps and rules; only admins can create, edit or delete
 (and only admins can call `GET /api/v1/pumps/discovered`, which lists pumps that send data to InfluxDB but
@@ -208,6 +208,88 @@ sudo -u postgres pg_dump -Fc cadenceguard | sudo -u postgres pg_restore --no-own
 # point DATABASE_URL at `rehearsal`, run `alembic upgrade head` and `alembic check`, then:
 sudo -u postgres dropdb rehearsal
 ```
+
+## Alerts, sensor health and notifications
+
+> **Status: built and tested (roadmap R3); not deployed yet.** It adds migration `0004` and a second
+> service, `cadenceguard-alerts`. **Run `deploy/server/bootstrap.sh` on the server before pushing** (see
+> 'Going live' below).
+
+**The worker.** `python -m app.alert_worker` runs as its own systemd service (`MemoryMax=256M`). Every 60 s
+it (1) refreshes sensor baselines when they are a day old, (2) checks every active pump, (3) sends due emails
+and pushes, (4) writes a heartbeat. Each step has its own transaction, so one failing never blocks the others.
+It reads InfluxDB directly with the read-only token (not through the fusion pipeline).
+
+**Sensor health (the main requirement).** The nine sensors are listed in
+`backend/app/platform_services/alerts/sensors.py` (A1: accelerometer, current, acoustic emission, microphone,
+temperature; A2: pH, turbidity, TDS, flow). Adding a tenth is one entry there. Each check looks at the last three
+5-minute windows:
+
+| Check | Fires when | Severity |
+|---|---|---|
+| silent | a watched field sent nothing for 5 minutes | critical |
+| device offline | every sensor of one ESP32 is silent: one alert, not one per sensor | critical |
+| stuck | the value did not change at all for 15 minutes (needs 20+ readings) | critical |
+| impossible | out of its physical range, NaN, or pinned to a dead-sensor value (ADC rails 0/4095, DS18B20 -127/85) in every window | warning |
+| invalid / uncalibrated | the firmware's `*_valid` / `*_calibrated` flag is false in every window | warning |
+| abnormal | far from this sensor's own normal (robust z-score of at least 4, same direction, all three windows) | warning |
+
+Two things are deliberate: **event counters (acoustic emission, flow) skip the stuck and abnormal checks**
+because they sit at zero when nothing happens (use a threshold rule on them), and **flow ignores
+`flow_calibrated`** (it is raw pulses until calibrated). If InfluxDB cannot be read, one `data_source` alert is
+raised and every sensor alert is left untouched, so an outage does not flood alerts or hide real ones.
+
+**Baselines.** For each pump and field: the median and MAD of its 5-minute averages over the last 7 days,
+stored in `sensor_baselines`, refreshed daily. No *abnormal* alerts until two days of history exist. The scale
+never drops below 2 % of the median, so a near-constant signal does not make every wobble look huge.
+
+**Alert rules** from R2 are evaluated too (aggregate over the window, compared with the threshold, held for
+`for_s` by re-checking at up to 30 moments across that period). A moment with no data does not violate a
+rule; missing data is the sensor checks' business.
+
+**Alert lifecycle.** One unresolved alert per problem (`dedupe_key`, enforced by a unique index): a repeat
+updates it (`occurrences`, `last_seen_at`). `open` -> `acknowledged` (an operator says 'I am on it') ->
+`resolved`. It resolves itself after 3 clean checks; an operator or admin can also resolve it by hand (if the
+problem persists, a new alert follows on the next check). Alerts of a deactivated pump clear themselves.
+
+**Who is told (fixed by role).** Admins and operators: in-app, email and mobile push. Viewers: in-app only.
+`notifications` is also the delivery queue: due rows are sent with `FOR UPDATE SKIP LOCKED`, failures retry with
+a growing delay (2, 4, 8... minutes, up to 1 hour) and give up after 6 attempts. A repeat of an alert inside its
+cooldown (15 minutes for sensor alerts, the rule's own for rules) is in-app only. At most 20 emails per person
+per hour. A resolution is sent only to people who were told about the opening.
+
+**API.** `GET /api/v1/alerts` (filters: `status` active/open/acknowledged/resolved/all, `severity`, `pump_id`),
+`/alerts/summary`, `/alerts/pumps/{id}/sensors` (the nine tiles and whether the worker is alive),
+`/alerts/{id}`, `POST /alerts/{id}/acknowledge|resolve` (operator or admin). `GET /api/v1/notifications`,
+`/notifications/unread-count`, `POST /notifications/read`, `POST|DELETE /notifications/devices` (Expo push
+tokens, one owner per token). `GET /health/alerts` is 200 while the worker's heartbeat is under 3 minutes old and
+503 otherwise (open, no data; point a second uptime monitor at it).
+
+**UI.** A bell in every header (unread count, latest notifications) and the `/alerts` page: counts, the nine
+sensor tiles per pump, the alert list with Acknowledge and Resolve, and a read-only list of the rules in force.
+
+**Safety nets.** The watchdog restarts a hung worker after 3 stale heartbeats and logs when the service is down.
+`release-backend` restarts the worker after the API is healthy; a worker that will not start fails the deploy
+(red CI) but leaves the site up. Migration `0004` refuses to run if the old placeholder `alerts` or
+`notifications` tables contain rows.
+
+**Email setup (Gmail).** Turn on 2-Step Verification, create an App password, then add to
+`/opt/cadenceguard/shared/.env` (never commit these): `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`,
+`SMTP_USER=<address>`, `SMTP_PASSWORD=<app password>`, `SMTP_FROM=CadenceGuard <address>`, then
+`sudo systemctl restart cadenceguard-alerts`. Without `SMTP_HOST` no email rows are created at all. Another
+provider (SES) is a new class in `notifications/channels.py`.
+
+**Mobile push.** The registration endpoint and the Expo sender are built and unit-tested with a fake sender,
+but cannot be proven on a real phone until the React Native app exists.
+
+**Going live (order matters).**
+
+1. On the server, update the repo files and run `sudo bash deploy/server/bootstrap.sh`: it installs the new
+   unit and release script and lets the deploy user restart the worker (it does not start it).
+2. Push. CI takes a pre-migration dump, runs `0004`, restarts the API, then starts the worker.
+3. `curl -s https://cadenceguard.duckdns.org/health/alerts` should say `ok` within a minute.
+4. Add the Gmail settings above, restart the worker, and trigger a test (e.g. a rule on a field that is
+   always true).
 
 ## Manual deploy (same path CI uses)
 

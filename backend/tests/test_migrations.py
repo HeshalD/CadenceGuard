@@ -41,6 +41,9 @@ EXPECTED_TABLES = {
     "refresh_tokens",
     "audit_log",
     "alert_rules",
+    "device_tokens",
+    "sensor_baselines",
+    "worker_heartbeats",
     "alembic_version",
 }
 
@@ -122,3 +125,17 @@ def test_migration_0003_never_drops_data(engine) -> None:
     with engine.connect() as conn:  # nothing was lost and the schema was not changed
         assert conn.execute(text("SELECT count(*) FROM pumps")).scalar_one() == 1
     assert "alert_rules" not in inspect(engine).get_table_names()
+
+
+@pytest.mark.parametrize("table", ["alerts", "notifications"])
+def test_migration_0004_never_drops_data(engine, table) -> None:
+    """0004 replaces the empty placeholder `alerts` and `notifications` tables; rows in either make it refuse."""
+    cfg = _config()
+    command.upgrade(cfg, "0003")
+    with engine.begin() as conn:
+        conn.execute(text(f"INSERT INTO {table} (id) VALUES (1)"))
+    with pytest.raises(RuntimeError, match="will not drop data"):
+        command.upgrade(cfg, "head")
+    with engine.connect() as conn:  # nothing was lost and the schema was not changed
+        assert conn.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() == 1
+    assert "device_tokens" not in inspect(engine).get_table_names()

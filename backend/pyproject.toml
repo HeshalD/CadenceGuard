@@ -42,6 +42,9 @@ files = [
     "app/platform_services/monitoring",
     "app/shared/influx_read.py",
     "app/core",
+    "app/platform_services/alerts",
+    "app/platform_services/notifications",
+    "app/alert_worker.py",
     # b_fusion's API only; pipeline/ is a separate pandas worker
     "app/components/b_fusion/router.py",
     "app/components/b_fusion/service.py",

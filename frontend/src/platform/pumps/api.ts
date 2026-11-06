@@ -3,7 +3,7 @@ import type { DiscoveredPump, Pump, Rule, RuleInput } from './types'
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', Accept: 'application/json' }
 
-async function send<T>(url: string, init?: RequestInit): Promise<T> {
+export async function send<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response
   try {
     res = await fetch(url, { headers: { Accept: 'application/json' }, ...init })
@@ -14,7 +14,7 @@ async function send<T>(url: string, init?: RequestInit): Promise<T> {
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T)
 }
 
-const body = (method: string, data: unknown): RequestInit => ({
+export const body = (method: string, data: unknown): RequestInit => ({
   method,
   headers: JSON_HEADERS,
   body: JSON.stringify(data),

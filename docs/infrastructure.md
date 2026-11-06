@@ -114,7 +114,7 @@ Auth. The `viewer` password was rotated on 2026-11-06 (it had been public); the 
 | Database / role | both named `cadenceguard` |
 | Password | random, stored on the server in `~/.cadenceguard-db` (mode 600, user `ubuntu`) |
 | Tuning file | `/etc/postgresql/18/main/conf.d/cadenceguard.conf` |
-| Tables | migration `0002` applied 2026-11-06: `users`, `refresh_tokens`, `audit_log`, plus id-only placeholders `pumps`, `alerts`, `notifications` (real columns arrive with R2/R3). Rehearsed on a scratch database first; a pre-migration dump is in `/opt/cadenceguard/shared/pre-migration/` |
+| Tables | live: `users`, `refresh_tokens`, `audit_log` (migration `0002`, applied 2026-11-06). Built, not yet deployed: `pumps`, `alert_rules` (`0003`) and `alerts`, `notifications`, `device_tokens`, `sensor_baselines`, `worker_heartbeats` (`0004`). Each was rehearsed on a scratch database first; a pre-migration dump is taken before every migration into `/opt/cadenceguard/shared/pre-migration/` |
 
 Tuning applied for a shared 2 GB host: `max_connections=20`, `shared_buffers=128MB`,
 `effective_cache_size=512MB`, `work_mem=4MB`, `maintenance_work_mem=64MB`, `wal_compression=on`,
@@ -336,8 +336,8 @@ Full runbook: [deployment.md](deployment.md). Summary:
   printed.
 - **Auth:** the app signs users in (Argon2id, 15 min JWT + rotating refresh cookie, roles, audit log; see
   deployment.md). nginx `auth_basic` remains only on `/legacy/`.
-- **Process model:** `cadenceguard-api` now; `cadenceguard-worker` (alert evaluation and
-  notification delivery) after online; `cadenceguard-ml-*` workers later, each with `MemoryMax=`.
+- **Process model:** `cadenceguard-api`, and `cadenceguard-alerts` (alert evaluation, sensor health and
+  notification delivery; built for R3, `MemoryMax=256M`); `cadenceguard-ml-*` workers later, each with `MemoryMax=`.
 - **Repo files:** `deploy/server/` (bootstrap, release scripts, systemd unit, nginx installer),
   `deploy/nginx/` (site config, headers snippet, rate-limit zone).
 
@@ -347,7 +347,7 @@ Full runbook: [deployment.md](deployment.md). Summary:
 |---|---|---|
 | R1 | Users and auth | **Live since 2026-11-06** (see docs/deployment.md, 'Sign-in, users and roles'). Argon2id, 15 min JWT + rotating refresh cookie, roles viewer/operator/admin, per-email lockout + nginx rate limit, audit log, admin page `/admin/users`, CLI. Replaces nginx Basic Auth and is what the mobile app needs |
 | R2 | Pumps and alert rules | **Built and tested; goes live with the next deploy** (migration `0003`; see docs/deployment.md, 'Pumps and alert rules'). Pump metadata in Postgres keyed by the same `pump_id` as the Influx tag, and per-pump or global threshold / ML-score rules. Admin page `/admin/pumps`. Rules are stored only; the engine that evaluates them is R3 |
-| R3 | Alert engine and notifications | Worker evaluates rules; Postgres-backed outbox queue (`FOR UPDATE SKIP LOCKED`), no Redis or Celery. Channels: in-app, email (SES), later SMS (SNS) and mobile push |
+| R3 | Alert engine and notifications | **Built and tested; not deployed yet** (migration `0004`, service `cadenceguard-alerts`; see docs/deployment.md, 'Alerts, sensor health and notifications'). Sensor health for the 9 sensors (silent, stuck, impossible, invalid, abnormal vs. own baseline) plus the R2 rules; Postgres-backed outbox queue (`FOR UPDATE SKIP LOCKED`), no Redis or Celery. Channels: in-app, email (SMTP), mobile push (Expo, untested on a real phone); fixed by role. SMS later |
 | R4 | Realtime and operational charts | SSE or WebSocket alert feed, saved views and preferences |
 | R5 | Mobile-ready API | Versioned API, token refresh, push-token registration |
 | R6 | ML workers (B, C) | Separate units reading Influx and writing results back |
@@ -381,6 +381,7 @@ under `backend/app/platform_services/` and the models in `backend/app/db/models/
 
 **Do these next (they need you):**
 
+- [ ] **Go live with R3** (alerts, sensor health, notifications): run `sudo bash deploy/server/bootstrap.sh` on the server *before* pushing, push, check `/health/alerts`, then add the Gmail App password settings to `/opt/cadenceguard/shared/.env` (steps in [deployment.md](deployment.md), 'Alerts, sensor health and notifications'). Also add a second uptime monitor on `https://cadenceguard.duckdns.org/health/alerts`
 - [ ] **Add the GitHub secrets and push** so CI can deploy (steps in [deployment.md](deployment.md))
 - [ ] **Delete the leaked Influx admin token** `117b298e14ba0000` (the original `cadenceguard` token). It was in `.env.example` and is in git history on all branches, it is **still live and operator-level**, and nothing on the server uses it any more. Deleted tokens cannot be recovered, and anyone who copied it from `.env.example` will get 401, so each teammate needs their own scoped token first. Delete with the new ops token: `curl -X DELETE http://127.0.0.1:8086/api/v2/authorizations/117b298e14ba0000 -H "Authorization: Token $(sudo cat /etc/cadenceguard/influx-backup.token)"` (run on the server). Also consider deleting the unused all-access `backup` token `1197537c3cba0000`
 - [ ] EBS snapshot of the instance (console)

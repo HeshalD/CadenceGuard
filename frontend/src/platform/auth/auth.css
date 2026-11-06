@@ -435,3 +435,14 @@ td.au-mute {
 .au-menu__panel button:hover {
   background: var(--soft);
 }
+
+/* ---------- phones: the header keeps only the brand, the bell and the account menu; the other links
+   (Dashboard, Alerts, Users, Pumps) are reachable from the brand link and the account menu ---------- */
+@media (max-width: 640px) {
+  .au-top__right > a {
+    display: none;
+  }
+  .au-top__right {
+    gap: 12px;
+  }
+}

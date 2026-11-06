@@ -67,6 +67,20 @@ sudo -n /usr/bin/systemctl restart cadenceguard-api
 
 if wait_healthy; then
   log "healthy: $SHA is live"
+  # The alert worker runs the same code. It restarts after the API is known to be good, so a bad release
+  # is rolled back before the worker ever sees it. A worker that will not start fails the deploy (red CI)
+  # but leaves the site up: alerts are important, but not worth taking the dashboard down for.
+  if [ -f "$REL/app/alert_worker.py" ]; then
+    sudo -n /usr/bin/systemctl restart cadenceguard-alerts       || { echo "[release-backend] cannot restart cadenceguard-alerts: run deploy/server/bootstrap.sh on the server first" >&2; exit 1; }
+    sleep 5
+    if sudo -n /usr/bin/systemctl is-active --quiet cadenceguard-alerts; then
+      log "alert worker restarted"
+    else
+      echo "[release-backend] the alert worker did NOT start; the site is up but alerts are not being checked" >&2
+      journalctl -u cadenceguard-alerts -n 25 --no-pager 2>&1 | tail -25 >&2 || true
+      exit 1
+    fi
+  fi
 else
   echo "[release-backend] health check FAILED for $SHA" >&2
   systemctl status cadenceguard-api --no-pager -l 2>&1 | tail -15 >&2 || true

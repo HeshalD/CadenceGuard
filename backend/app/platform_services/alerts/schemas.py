@@ -81,3 +81,63 @@ class RuleOut(BaseModel):
     is_enabled: bool
     created_at: datetime
     updated_at: datetime
+
+
+# ---------------------------------------------------------------- raised alerts
+
+
+class AlertOut(BaseModel):
+    id: uuid.UUID
+    pump_id: uuid.UUID | None
+    pump_code: str | None  # the InfluxDB pump_id tag
+    pump_name: str | None
+    rule_id: uuid.UUID | None
+    source: str
+    code: str
+    sensor: str | None
+    severity: str
+    title: str
+    message: str
+    value: float | None
+    status: str
+    opened_at: datetime
+    last_seen_at: datetime
+    occurrences: int
+    acknowledged_at: datetime | None
+    acknowledged_by: str | None  # a name, not an id
+    resolved_at: datetime | None
+    resolved_by: str | None
+    resolved_reason: str | None
+
+
+class AlertSummary(BaseModel):
+    critical: int
+    warning: int
+    info: int
+    total: int
+    unacknowledged: int
+
+
+class EngineStatus(BaseModel):
+    alive: bool
+    last_beat_at: datetime | None
+    age_s: int | None
+    detail: str | None
+
+
+class SensorHealth(BaseModel):
+    key: str
+    label: str
+    node: str
+    unit: str
+    status: str  # ok | info | warning | critical
+    alerts: list[AlertOut]
+
+
+class PumpSensorHealth(BaseModel):
+    pump_id: uuid.UUID
+    pump_code: str
+    pump_name: str
+    engine: EngineStatus
+    sensors: list[SensorHealth]
+    other_alerts: list[AlertOut]  # rule alerts and anything not tied to one sensor

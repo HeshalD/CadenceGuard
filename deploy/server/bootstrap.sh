@@ -66,15 +66,17 @@ for f in deploy-entry release-backend release-frontend cg-cli; do
   install -m 755 -o root -g root "$HERE/bin/$f" "/opt/cadenceguard/bin/$f"
 done
 install -m 644 "$HERE/cadenceguard-api.service" /etc/systemd/system/cadenceguard-api.service
+install -m 644 "$HERE/cadenceguard-alerts.service" /etc/systemd/system/cadenceguard-alerts.service
 
 cat > /etc/sudoers.d/cadenceguard-deploy << 'EOF'
-cadence-deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart cadenceguard-api, /usr/bin/systemctl is-active cadenceguard-api
+cadence-deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart cadenceguard-api, /usr/bin/systemctl is-active cadenceguard-api, /usr/bin/systemctl restart cadenceguard-alerts, /usr/bin/systemctl is-active cadenceguard-alerts
 EOF
 chmod 440 /etc/sudoers.d/cadenceguard-deploy
 visudo -cf /etc/sudoers.d/cadenceguard-deploy > /dev/null
 
 systemctl daemon-reload
-systemctl enable cadenceguard-api > /dev/null 2>&1
+# The alert worker is only enabled here; the first release that contains it starts it.
+systemctl enable cadenceguard-api cadenceguard-alerts > /dev/null 2>&1
 log "scripts, unit and sudoers ok"
 
 # ---- CI deploy key (forced command, nothing else allowed) --------------------------------------

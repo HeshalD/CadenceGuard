@@ -6,6 +6,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.staticfiles import StaticFiles
 
@@ -79,6 +80,22 @@ for _pkg in (components, platform_services):
 @app.get("/health", tags=["root"])
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/health/alerts", tags=["root"])
+def health_alerts() -> JSONResponse:
+    """Is the alert worker running? 503 when it has not reported for a few minutes, so an uptime monitor can
+    watch it. Kept apart from /health because that one is the deploy health check (the worker restarts after it)."""
+    from app.db.session import SessionLocal
+    from app.platform_services.alerts.service import engine_status
+
+    try:
+        with SessionLocal() as db:
+            st = engine_status(db)
+    except Exception:
+        return JSONResponse({"status": "unknown"}, status_code=503)
+    body = {"status": "ok" if st.alive else "stale", "age_s": st.age_s}
+    return JSONResponse(body, status_code=200 if st.alive else 503)
 
 
 class SpaStaticFiles(StaticFiles):

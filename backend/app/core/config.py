@@ -48,6 +48,23 @@ class Settings(BaseSettings):
     login_max_failures: int = 5
     login_window_minutes: int = 15
 
+    # Alert engine and notifications (roadmap R3). Email is off until SMTP_HOST is set.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from: str = ""  # e.g. "CadenceGuard <alerts@example.com>"; defaults to SMTP_USER
+    smtp_starttls: bool = True
+    # Used for links inside emails and push messages.
+    public_url: str = "https://cadenceguard.duckdns.org"
+    expo_push_url: str = "https://exp.host/--/api/v2/push/send"
+    # Seconds between alert engine cycles.
+    alert_cycle_s: int = 60
+
+    @property
+    def email_enabled(self) -> bool:
+        return bool(self.smtp_host and (self.smtp_from or self.smtp_user))
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

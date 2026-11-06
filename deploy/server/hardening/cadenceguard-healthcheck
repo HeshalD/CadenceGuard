@@ -44,8 +44,26 @@ else
   fi
 fi
 
+# ---- alert worker liveness: it writes a heartbeat every cycle; /health/alerts is 503 when that goes stale
+# (a hung worker is not "failed" to systemd, so restart it after 3 stale checks in a row)
+if [ "$api_healthy" = 1 ] && systemctl is-active --quiet cadenceguard-alerts; then
+  if curl -fsS -m 5 http://127.0.0.1:8000/health/alerts > /dev/null 2>&1; then
+    echo 0 > "$STATE/alerts.fails"
+    ok alerts_worker
+  else
+    n=$(( $(cat "$STATE/alerts.fails" 2> /dev/null || echo 0) + 1 ))
+    echo "$n" > "$STATE/alerts.fails"
+    alert alerts_worker err "alert worker has not reported for a few minutes ($n checks in a row)"
+    if [ "$n" -ge 3 ]; then
+      say err "restarting cadenceguard-alerts: no heartbeat"
+      systemctl restart cadenceguard-alerts
+      echo 0 > "$STATE/alerts.fails"
+    fi
+  fi
+fi
+
 # ---- services ---------------------------------------------------------------------------------
-for s in influxdb postgresql mosquitto telegraf nginx cadenceguard-api; do
+for s in influxdb postgresql mosquitto telegraf nginx cadenceguard-api cadenceguard-alerts; do
   if systemctl is-active --quiet "$s"; then ok "svc_$s"; else alert "svc_$s" err "service $s is not active"; fi
 done
 

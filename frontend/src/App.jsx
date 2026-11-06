@@ -16,6 +16,7 @@ const Login = lazy(() => import('./platform/auth/Login'))
 const ChangePassword = lazy(() => import('./platform/auth/ChangePassword'))
 const Users = lazy(() => import('./platform/auth/Users'))
 const PumpsAdmin = lazy(() => import('./platform/pumps/Pumps'))
+const Alerts = lazy(() => import('./platform/alerts/Alerts'))
 
 function Home() {
   const [booting, setBooting] = useState(true)
@@ -92,6 +93,16 @@ function App() {
               <RequireAuth>
                 <Suspense fallback={<Loading />}>
                   <Dashboard />
+                </Suspense>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/alerts"
+            element={
+              <RequireAuth>
+                <Suspense fallback={<Loading />}>
+                  <Alerts />
                 </Suspense>
               </RequireAuth>
             }
