@@ -62,7 +62,7 @@ fi
 log "uv: $(uv --version)"
 
 # ---- release scripts, unit, sudoers ------------------------------------------------------------
-for f in deploy-entry release-backend release-frontend; do
+for f in deploy-entry release-backend release-frontend cg-cli; do
   install -m 755 -o root -g root "$HERE/bin/$f" "/opt/cadenceguard/bin/$f"
 done
 install -m 644 "$HERE/cadenceguard-api.service" /etc/systemd/system/cadenceguard-api.service

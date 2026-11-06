@@ -1,0 +1,427 @@
+/* Sign-in, account and user-admin pages. Same look as the dashboard: black and white, Coolvetica only
+   (no bold exists, so headings use size, never weight), panels over the plus-matrix background. */
+
+.au-center,
+.au-page,
+.au-menu {
+  --ink: #0b0b0b;
+  --ink-2: #3d3c39;
+  --mute: #6b6a66;
+  --line: #e4e3df;
+  --soft: #f6f6f4;
+  --good-ink: #067a06;
+  --bad: #d03b3b;
+  font-family: var(--sans, 'Coolvetica', sans-serif);
+  font-synthesis: none;
+  color: var(--ink);
+}
+
+.au-center button,
+.au-center input,
+.au-center select,
+.au-page button,
+.au-page input,
+.au-page select,
+.au-page code,
+.au-menu button,
+.au-menu summary {
+  font-family: inherit;
+}
+
+.au-center strong,
+.au-page strong,
+.au-menu strong,
+.au-center h1,
+.au-page h1 {
+  font-weight: normal;
+}
+
+/* ---------- sign-in card ---------- */
+.au-center {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+.au-card {
+  width: min(400px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px 28px 24px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 30px rgba(11, 11, 11, 0.06);
+}
+.au-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.au-brand--link:hover {
+  opacity: 0.75;
+}
+.au-title {
+  margin: 8px 0 0;
+  font-size: 28px;
+}
+.au-sub {
+  margin: 0;
+  color: var(--mute);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.au-foot {
+  margin: 4px 0 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+.au-foot a,
+.au-top__right a {
+  color: var(--ink);
+}
+
+/* ---------- form controls ---------- */
+.au-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.au-field input,
+.au-field select,
+.au-table select,
+.au-inline input {
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid #cfcdc6;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+}
+.au-field input:focus,
+.au-field select:focus,
+.au-table select:focus,
+.au-inline input:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.au-btn {
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--ink);
+  border-radius: 9px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.au-btn:hover:not(:disabled) {
+  background: #2a2a28;
+}
+.au-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.au-btn--ghost {
+  background: #fff;
+  color: var(--ink);
+}
+.au-btn--ghost:hover:not(:disabled) {
+  background: var(--ink);
+  color: #fff;
+}
+.au-btn--small {
+  height: 32px;
+  padding: 0 13px;
+  font-size: 13px;
+}
+.au-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.au-link:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ---------- messages ---------- */
+.au-error,
+.au-note {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.au-error {
+  background: #fdeaea;
+  border: 1px solid #f0b9b9;
+  color: #8f1f1f;
+}
+.au-note {
+  background: #e9f7e9;
+  border: 1px solid #b9dfb9;
+  color: var(--good-ink);
+}
+
+/* ---------- pages (change password, users) ---------- */
+.au-page {
+  min-height: 100vh;
+}
+.au-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px clamp(12px, 3vw, 28px);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.au-top .au-brand {
+  font-size: 17px;
+}
+.au-top__right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 14px;
+}
+.au-main {
+  width: min(960px, 100%);
+  margin: 0 auto;
+  padding: 28px clamp(12px, 3vw, 28px) 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.au-h1 {
+  margin: 0;
+  font-size: 30px;
+}
+.au-panel {
+  padding: 18px 20px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.au-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 440px;
+}
+.au-form--grid {
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: end;
+}
+.au-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.au-row input {
+  flex: 1;
+  min-width: 0;
+}
+.au-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.au-secret {
+  display: block;
+  margin: 10px 0;
+  padding: 10px 12px;
+  background: var(--soft);
+  border-radius: 8px;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  user-select: all;
+}
+
+/* ---------- users table ---------- */
+.au-tablewrap {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+.au-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.au-table th {
+  padding: 11px 14px;
+  text-align: left;
+  font-weight: normal;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mute);
+  border-bottom: 1px solid var(--line);
+}
+.au-table td {
+  padding: 11px 14px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+}
+.au-table tr:last-child td {
+  border-bottom: 0;
+}
+.au-table tr.is-off td:first-child {
+  opacity: 0.55;
+}
+.au-table td strong {
+  display: block;
+}
+.au-table select {
+  height: 32px;
+  font-size: 14px;
+}
+.au-mute {
+  display: block;
+  color: var(--mute);
+  font-size: 13px;
+}
+td.au-mute {
+  display: table-cell;
+}
+.au-pad {
+  padding: 14px;
+}
+.au-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+.au-actions .au-link + .au-link {
+  margin-left: 14px;
+}
+.au-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.au-inline input {
+  height: 30px;
+  width: 190px;
+  font-size: 13px;
+}
+.au-chip {
+  display: inline-block;
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.au-chip--on {
+  color: var(--good-ink);
+  background: #e9f7e9;
+  border-color: #b9dfb9;
+}
+.au-chip--off {
+  color: var(--mute);
+}
+
+/* ---------- account menu (dashboard header and pages) ---------- */
+.au-menu {
+  position: relative;
+}
+.au-menu__btn {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  max-width: 180px;
+  padding: 0 10px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.au-menu__btn::-webkit-details-marker {
+  display: none;
+}
+.au-menu[open] .au-menu__btn,
+.au-menu__btn:hover {
+  background: var(--ink);
+  color: #fff;
+}
+.au-menu__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(11, 11, 11, 0.12);
+}
+.au-menu__who {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.au-menu__who span:not(.au-chip) {
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.au-menu__who .au-chip {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.au-menu__panel a,
+.au-menu__panel button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.au-menu__panel a:hover,
+.au-menu__panel button:hover {
+  background: var(--soft);
+}

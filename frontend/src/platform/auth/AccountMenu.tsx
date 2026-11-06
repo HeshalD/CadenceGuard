@@ -1,0 +1,58 @@
+import { useEffect, useRef } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from './context'
+import './auth.css'
+
+/** Who is signed in, with links to change the password, manage users (admins) and sign out. */
+export default function AccountMenu() {
+  const { user, hasRole, signOut } = useAuth()
+  const navigate = useNavigate()
+  const ref = useRef<HTMLDetailsElement>(null)
+
+  // Close when clicking anywhere else.
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false
+    }
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
+  }, [])
+
+  if (!user) return null
+  const close = () => {
+    if (ref.current) ref.current.open = false
+  }
+
+  return (
+    <details className="au-menu" ref={ref}>
+      <summary className="au-menu__btn" title={user.email}>
+        {user.full_name}
+      </summary>
+      <div className="au-menu__panel">
+        <div className="au-menu__who">
+          <strong>{user.full_name}</strong>
+          <span>{user.email}</span>
+          <span className="au-chip">{user.role}</span>
+        </div>
+        <Link to="/account/password" onClick={close}>
+          Change password
+        </Link>
+        {hasRole('admin') && (
+          <Link to="/admin/users" onClick={close}>
+            Manage users
+          </Link>
+        )}
+        <button
+          type="button"
+          onClick={async () => {
+            close()
+            await signOut()
+            navigate('/login', { replace: true })
+          }}
+        >
+          Sign out
+        </button>
+      </div>
+    </details>
+  )
+}

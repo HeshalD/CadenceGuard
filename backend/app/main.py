@@ -4,12 +4,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.staticfiles import StaticFiles
 
 from app import components, platform_services
+from app.core.auth import require_role, require_user
 from app.core.basic_auth import BasicAuthMiddleware
 from app.core.config import get_settings
 from app.core.logging import setup_logging
@@ -32,7 +33,7 @@ if settings.cors_origin_list:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
         allow_credentials=True,
     )
@@ -57,9 +58,22 @@ def _discover_routers(package) -> list[tuple[str, APIRouter]]:
     return found
 
 
+# Who may call what. Every router requires a signed-in user unless listed here.
+PUBLIC_ROUTERS = {"auth"}  # sign-in, refresh and sign-out; these guard themselves
+ADMIN_ROUTERS = {"users"}
+
+
+def _access_for(name: str) -> list:
+    if name in PUBLIC_ROUTERS:
+        return []
+    if name in ADMIN_ROUTERS:
+        return [Depends(require_role("admin"))]
+    return [Depends(require_user)]
+
+
 for _pkg in (components, platform_services):
     for _name, _router in _discover_routers(_pkg):
-        app.include_router(_router, prefix=f"/api/v1/{_name}")
+        app.include_router(_router, prefix=f"/api/v1/{_name}", dependencies=_access_for(_name))
 
 
 @app.get("/health", tags=["root"])

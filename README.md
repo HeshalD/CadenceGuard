@@ -52,6 +52,28 @@ npm run dev
 
 Docker (backend, frontend, postgres): `docker compose up --build`.
 
+### Sign-in (users, roles, the first admin)
+
+Every API route except `/health` and the sign-in endpoints requires a signed-in user. Accounts live in
+PostgreSQL, so a development machine needs one:
+
+```bash
+createdb cadenceguard                                   # or use docker compose's postgres
+cd backend
+# in .env: DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/cadenceguard
+#          COOKIE_SECURE=false      (plain http on localhost)
+alembic upgrade head                                    # create the tables
+python -m app.cli create-admin --email you@example.com --name "Your Name"   # asks for a password
+uvicorn app.main:app --reload
+```
+
+Then open the frontend and sign in. Roles: `viewer` (look), `operator` (also act on alerts, later),
+`admin` (also manage users at `/admin/users`). More: `python -m app.cli --help`, and
+[docs/deployment.md](docs/deployment.md) for how sign-in works and the production steps.
+
+Tests that touch the database only run against a throwaway database whose name ends in `_test`:
+`DATABASE_URL=postgresql+psycopg://.../cadenceguard_test pytest`. Without it they are skipped.
+
 ## Monitoring dashboard (A1/A2, read-only)
 
 A live dashboard for the A1 (mechanical) and A2 (water quality) nodes, served at `/dashboard`.
@@ -76,7 +98,7 @@ Set these in the repo-root `.env` (or `backend/.env`); see `.env.example`. `.env
 | `INFLUX_FUSED_BUCKET` | `fused_features` | Component B output; the Health page is hidden if the token can't read it |
 | `HOST` / `PORT` | `127.0.0.1` / `8000` | Bind address for `python -m app.serve` |
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Dev origins allowed by CORS |
-| `DASH_USER` / `DASH_PASSWORD` | — | Set both to require HTTP Basic Auth for everything except `/health` |
+| `DASH_USER` / `DASH_PASSWORD` | — | Optional extra HTTP Basic Auth for everything except `/health` (the app has its own sign-in now; production does not use this) |
 | `MONITORING_CACHE_TTL_S` | `8` | In-memory response cache shared by all browser tabs |
 
 ### Run in development

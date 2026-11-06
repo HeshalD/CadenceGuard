@@ -94,11 +94,12 @@ Config source of truth: `deploy/nginx/cadenceguard.conf` (installed as
 | `/api/v1/realtime/` | same, no buffering, 1 h timeout (SSE/WebSocket ready) | Basic Auth |
 | `/health` | FastAPI liveness probe | open |
 | `/mqtt` | Mosquitto WebSocket `127.0.0.1:9001` | none (broker auth) |
-| `/legacy/` | the previous live page, from `/var/www/cadence/` | open |
+| `/legacy/` | the previous live MQTT page, from `/var/www/cadence/` | Basic Auth |
 
 Dashboard login: user `cadence`, password in `~/.cadenceguard-dashboard-login` on the server.
-**`/legacy/` embeds the MQTT username/password in its JavaScript and is public**, so treat those MQTT
-credentials as exposed (see section 8).
+`/legacy/` embeds the read-only MQTT `viewer` login in its JavaScript, so it sits behind the same Basic
+Auth. The `viewer` password was rotated on 2026-11-06 (it had been public); the current value is in
+`/etc/cadenceguard/mqtt-viewer.login` (root-only).
 
 ---
 
@@ -111,7 +112,7 @@ credentials as exposed (see section 8).
 | Database / role | both named `cadenceguard` |
 | Password | random, stored on the server in `~/.cadenceguard-db` (mode 600, user `ubuntu`) |
 | Tuning file | `/etc/postgresql/18/main/conf.d/cadenceguard.conf` |
-| Tables | **none yet.** They arrive through Alembic migrations |
+| Tables | **none yet in production.** Migration `0001` (`users` plus placeholder `pumps`, `alerts`, `notifications`) is in the repo and applies on the next backend deploy. Rehearsed against a scratch database on this server first |
 
 Tuning applied for a shared 2 GB host: `max_connections=20`, `shared_buffers=128MB`,
 `effective_cache_size=512MB`, `work_mem=4MB`, `maintenance_work_mem=64MB`, `wal_compression=on`,
@@ -155,6 +156,26 @@ Influx listens on `127.0.0.1:8086` only (bound on 2026-11-05 via `http-bind-addr
 `/etc/influxdb/config.toml`; the previous config is in `/var/backups/cadenceguard/config/`). Telegraf, the
 API and your SSH tunnel all connect through localhost.
 
+### Influx token inventory (2026-11-06; values are never stored in docs)
+
+| ID | Description | Power | Used by |
+|---|---|---|---|
+| `117b298e14ba0000` | cadenceguard (original admin) | operator | **LEAKED**, nothing on the server (see open items) |
+| `11817f9d3f7a0000` | cadenceguard (cloned 2026-10-19) | operator | unknown |
+| `117d716b1efa0000` | onboarding-pythonWizard-token | all-access | unknown |
+| `1197537c3cba0000` | backup | all-access | nothing (first backup attempt) |
+| new | cadenceguard-ops (backups/admin) 2026-11 | operator | `/etc/cadenceguard/influx-backup.token` (backup job) |
+| new | dev-heshal | read `pumps`, read/write `fused_features` | local `.env` of Heshal |
+| `117b2ad2b53a0000` | telegraf-write | write `pumps` | Telegraf (`/etc/default/telegraf`) |
+| `11976009903a0000` | cadenceguard-api read-only | read `pumps` + `fused_features` | API (`/opt/cadenceguard/shared/.env`) |
+| `117b2a8219fa0000`, `11817a6865fa0000`, `1185bab6de7a0000` | b-read, b-read-compb, read-<his-name> | read `pumps` | teammates |
+| `118186d8157a0000` | b-write-fused | read/write `fused_features` | B pipeline |
+
+Note: Influx 2.9 never returns token values after creation, so the table is by ID. To find which ID a
+token value belongs to, deactivate candidates one at a time via
+`PATCH /api/v2/authorizations/<id>` with `{"status":"inactive"}` using a different operator token,
+probe the value, then set `active` again. Only one Influx-shaped token has ever been committed to git.
+
 ---
 
 ## 5. Backups
@@ -178,7 +199,7 @@ Two nightly jobs, each keeping a local copy and uploading to S3.
 - A failed upload makes the script exit non-zero (visible in the log) but never removes the local copy.
 - **Config:** `/etc/cadenceguard/backup.env` holds `S3_BUCKET=cadenceguard-backups` and
   `AWS_REGION=ap-south-1` (mode 600). The scripts read from it.
-- **Influx operator token:** `/etc/cadenceguard/influx-backup.token` (root-only, mode 600).
+- **Influx operator token:** `/etc/cadenceguard/influx-backup.token` (root-only, mode 600; now the dedicated `cadenceguard-ops` token, not the leaked original).
   `influx backup` needs an **operator** token. An "All Access" token fails with
   `401 read:authorizations is unauthorized`.
 
@@ -274,6 +295,9 @@ console alarm on the instance **status check failed** metric.
 
 ## 6. Lessons and gotchas
 
+- Mosquitto accounts: `esp32` (write `nwsdb/badulla/pump1/a1/#`), `esp32a2` (write `.../a2/#`), `viewer` (read both). To change a password without putting it on a command line: write `user:plaintext` to a temp file, run `mosquitto_passwd -U` on it, merge that line into `/etc/mosquitto/passwd` (keep owner `mosquitto`, mode 600) and `systemctl reload mosquitto`. Existing connections are not dropped.
+- Mosquitto logs a warning that `/etc/mosquitto/acl` is not owned by `mosquitto` and that future versions will refuse to load it. Fix before a Mosquitto upgrade: `chown mosquitto /etc/mosquitto/acl && chmod 640 /etc/mosquitto/acl`, then reload.
+- InfluxDB 2.9 does **not** return token values from `influx auth list`, so you cannot match a leaked token to its ID by value. Test with the token itself instead.
 - `influx backup` needs an **operator** token, not All Access.
 - During `influx restore --full`, the KV step replaces all tokens, so a scratch instance set up
   with a different token gets `401` halfway through. Set up the scratch instance with the **same
@@ -319,7 +343,7 @@ Full runbook: [deployment.md](deployment.md). Summary:
 
 | # | Step | Notes |
 |---|---|---|
-| R1 | Users and auth | Argon2, JWT access and refresh tokens, roles (admin, operator, viewer), login rate limiting, audit log. Replaces nginx Basic Auth and is what the mobile app needs |
+| R1 | Users and auth | **Built and tested; goes live at the cutover** (see docs/deployment.md, 'Sign-in, users and roles'). Argon2id, 15 min JWT + rotating refresh cookie, roles viewer/operator/admin, per-email lockout + nginx rate limit, audit log, admin page `/admin/users`, CLI. Replaces nginx Basic Auth and is what the mobile app needs |
 | R2 | Pumps and alert rules | Pump metadata in Postgres keyed by the same `pump_id` as the Influx tag |
 | R3 | Alert engine and notifications | Worker evaluates rules; Postgres-backed outbox queue (`FOR UPDATE SKIP LOCKED`), no Redis or Celery. Channels: in-app, email (SES), later SMS (SNS) and mobile push |
 | R4 | Realtime and operational charts | SSE or WebSocket alert feed, saved views and preferences |
@@ -347,14 +371,16 @@ under `backend/app/platform_services/` and the models in `backend/app/db/models/
 - [x] Restricted CI deploy key, release scripts, automatic rollback (tested)
 - [x] Dedicated read-only Influx token for the API
 - [x] Rebooted onto kernel 7.0.0-1016-aws (2026-11-05); every service and the firewall came back by themselves
+- [x] Created a dedicated operator token `cadenceguard-ops` for backups/admin (backup job switched and tested incl. S3), and a scoped dev token `dev-heshal` (read `pumps`, read/write `fused_features`) now used in the local `.env`. Nothing on the server uses the leaked token any more
+- [x] MQTT `viewer` password rotated and `/legacy/` put behind the dashboard login (2026-11-06). Device accounts `esp32` / `esp32a2` were never public and were left alone
 - [x] Hardening: Influx bound to localhost, ufw (22/80/443/8883), fail2ban, auto security updates, log caps, per-minute watchdog
 - [x] `.env.example` token replaced with a placeholder (the old value is still in git history, so it must still be rotated)
 
 **Do these next (they need you):**
 
+- [ ] **R1 cutover**: push to `main`, create the first admin, install the new nginx config (steps in [deployment.md](deployment.md)). Until then the site still uses the shared nginx password. The new migration `0002` and the new code were rehearsed against a scratch database on this server first
 - [ ] **Add the GitHub secrets and push** so CI can deploy (steps in [deployment.md](deployment.md))
-- [ ] **Rotate the Influx operator token.** The old one is in `.env.example` history. Create a new operator token on the server, update `/etc/cadenceguard/influx-backup.token`, then delete the old one in Influx
-- [ ] **Rotate the MQTT credentials** used by `/legacy/` (they sit in public JavaScript), and put `/legacy/` behind auth or retire the page
+- [ ] **Delete the leaked Influx admin token** `117b298e14ba0000` (the original `cadenceguard` token). It was in `.env.example` and is in git history on all branches, it is **still live and operator-level**, and nothing on the server uses it any more. Deleted tokens cannot be recovered, and anyone who copied it from `.env.example` will get 401, so each teammate needs their own scoped token first. Delete with the new ops token: `curl -X DELETE http://127.0.0.1:8086/api/v2/authorizations/117b298e14ba0000 -H "Authorization: Token $(sudo cat /etc/cadenceguard/influx-backup.token)"` (run on the server). Also consider deleting the unused all-access `backup` token `1197537c3cba0000`
 - [ ] EBS snapshot of the instance (console)
 - [ ] Review the AWS Security Group too (a second layer): 22 restricted to your IP, then 80, 443, 8883. The server firewall already blocks the rest, but the SG should match
 - [ ] Billing alarm and free-tier / credit expiry check
@@ -370,7 +396,7 @@ under `backend/app/platform_services/` and the models in `backend/app/db/models/
 
 **Engineering:**
 
-- [ ] First Alembic migration, then add the Postgres service and migration check to the backend CI job
+- [x] First Alembic migration (`0001`), Postgres 18 service and migration/drift tests in backend CI
 - [ ] Widen CORS methods beyond `GET` when the first write endpoint is built (R1)
 
 **Decisions still open:**

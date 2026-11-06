@@ -38,6 +38,16 @@ class Settings(BaseSettings):
     host: str = "127.0.0.1"
     port: int = 8000
 
+    # Authentication. Access tokens are short-lived JWTs signed with JWT_SECRET; refresh tokens are
+    # random, stored hashed in the database and sent only as an httpOnly cookie.
+    access_token_ttl_minutes: int = 15
+    refresh_token_ttl_days: int = 14
+    # Set COOKIE_SECURE=false only for plain-http local development.
+    cookie_secure: bool = True
+    # Sign-in throttle: this many failures for one email within the window blocks further attempts.
+    login_max_failures: int = 5
+    login_window_minutes: int = 15
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

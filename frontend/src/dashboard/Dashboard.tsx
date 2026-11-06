@@ -1,5 +1,6 @@
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Logo from '../components/Logo'
+import AccountMenu from '../platform/auth/AccountMenu'
 import { DashboardProvider } from './DashboardContext'
 import { useDashboard } from './context'
 import { ErrorBox, Spinner } from './components/ui'
@@ -177,6 +178,7 @@ function TopBar() {
         </button>
 
         <Connection />
+        <AccountMenu />
       </div>
     </header>
   )

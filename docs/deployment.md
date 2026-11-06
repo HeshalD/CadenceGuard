@@ -92,6 +92,67 @@ To change it: `sudo htpasswd`-style update of `/etc/nginx/cadenceguard.htpasswd`
 (`printf 'cadence:%s\n' "$(openssl passwd -apr1 'NEWPASS')" | sudo tee /etc/nginx/cadenceguard.htpasswd`),
 then update `~/.cadenceguard-dashboard-login` yourself.
 
+## Sign-in, users and roles
+
+> **Status: built and tested in the repo (roadmap R1); not live on the server until the cutover below
+> is done.** Until then the site is still protected by the shared nginx password described above.
+
+**How it works**
+
+* Accounts live in PostgreSQL (`users`). Passwords are hashed with Argon2id; the database never holds a
+  usable password.
+* Signing in (`POST /api/v1/auth/login`) returns a **15-minute access token** (a signed JWT) and sets a
+  **14-day refresh cookie** (httpOnly, Secure, SameSite=Strict, only sent to `/api/v1/auth/*`).
+  The browser keeps the access token in memory only. When it expires the app refreshes silently and
+  retries; a reload restores the session from the cookie.
+* Refresh tokens **rotate** on every use and only a hash is stored. Presenting an already-used one
+  (outside a 30 s grace for two tabs refreshing together) is treated as theft and ends that whole
+  session family.
+* Every API route except `/health` and the sign-in endpoints needs a signed-in user. `/api/v1/users`
+  needs the `admin` role. Roles: `viewer` < `operator` < `admin`.
+* Access tokens are checked without the database, so a deactivated or demoted user keeps access for up
+  to 15 minutes. They cannot refresh, and admin endpoints re-check the database every time.
+* Five failed sign-ins for one email within 15 minutes block that email for the rest of the window
+  (a correct sign-in resets the count). nginx also limits `/api/v1/auth/login` to 10 requests a minute
+  per IP. Failures and admin actions are written to `audit_log`.
+
+**Create the first admin (on the server, after the backend with migration `0002` is deployed)**
+
+From your PC, in PowerShell. It asks for the password with hidden input and sends it over SSH on stdin,
+so it never appears in a command line or in the shell history:
+
+```powershell
+$s = Read-Host "Choose the admin password (12+ characters)" -AsSecureString
+$p = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+$p | ssh -i "$HOME\.ssh\cadenceguard-key.pem" ubuntu@13.232.55.68 "sudo -u cadence-deploy /opt/cadenceguard/bin/cg-cli create-admin --email you@example.com --name 'Your Name' --password-stdin"
+```
+
+Other commands (same `cg-cli` wrapper): `create-user --role operator|viewer|admin` and `set-password`
+(also the way back in if the only admin forgets their password).
+
+**Unlocking / lost access**
+
+* Locked out by failed attempts: wait out the 15 minutes, or sign in as an admin. A correct sign-in
+  resets the count, so nothing needs deleting.
+* Forgotten admin password: `set-password` with the CLI above. It also ends all of that user's sessions.
+* Sign everyone out: change `JWT_SECRET` in `/opt/cadenceguard/shared/.env` and restart the service
+  (all access tokens become invalid; refresh cookies still work, so also
+  `UPDATE refresh_tokens SET revoked_at = now() WHERE revoked_at IS NULL;` to end sessions fully).
+
+**Cutover (one short window, in this order)**
+
+1. Push to `main`. CI deploys the backend (runs migration `0002`) and the frontend. From this moment
+   the old frontend and the new API disagree, and the new frontend cannot get through the nginx
+   password (it needs the `Authorization` header for itself), so the dashboard is unusable until step 3.
+2. Create the first admin (above).
+3. Install the new nginx config (`sudo bash deploy/server/install-nginx.sh`): the nginx password comes
+   off the app and API and stays on `/legacy/`.
+4. Sign in at `https://cadenceguard.duckdns.org/login`, open **Manage users**, add the other people.
+
+Roll back by re-running the previous release (see "Roll back by hand") and the previous nginx config
+from `/var/backups/cadenceguard/nginx/`. Migration `0002` only adds tables, so the old code runs fine
+against it.
+
 ## Manual deploy (same path CI uses)
 
 ```bash
@@ -147,13 +208,41 @@ uv pip compile backend/pyproject.toml --python-version 3.12 \
   --python-platform x86_64-unknown-linux-gnu --no-header --no-annotate -o backend/requirements.lock
 ```
 
-## Adding database migrations (when the first one lands)
+## Database migrations
 
-1. Create it locally with Alembic; commit under `backend/migrations/versions/`.
-2. Add a Postgres service container and an `alembic upgrade head` / `alembic check` step to the
-   `test` job in `.github/workflows/backend.yml` (marked with a comment there).
-3. The release script then dumps the database and runs `alembic upgrade head` automatically before
-   switching over.
+Alembic is wired in end to end. The first migration, `0001`, creates `users` (real) and the
+placeholder tables `pumps`, `alerts` and `notifications`.
+
+**Writing one**
+
+```bash
+cd backend
+# Needs any Postgres; this starts nothing for you. Use a throwaway database ending in _test.
+export DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/cadenceguard_test
+alembic revision --autogenerate -m "short description"   # then READ the generated file and edit it
+alembic upgrade head
+pytest tests/test_migrations.py                          # upgrade, downgrade and drift checks
+```
+
+Review every autogenerated file: Alembic cannot see renames (it writes drop + add, which loses data),
+data migrations, or server-side logic. Constraint names come from the naming convention in
+`backend/app/db/base.py`, so they are stable.
+
+**What CI checks** (`backend.yml`, against a throwaway `postgres:18` service): upgrade from an empty
+database, downgrade to base and up again, and a drift check that fails if a model changed without a
+migration. The tests refuse to run unless the database name ends in `_test` because they wipe the schema.
+
+**What a deploy does:** when `migrations/versions/*.py` exists, `release-backend` first runs a
+`pg_dump` to `/opt/cadenceguard/shared/pre-migration/`, then `alembic upgrade head`, then switches the
+release. If the new code then fails its health check the code rolls back, but **the schema does not**.
+So write migrations that the previous release can still run against (add columns and tables first,
+remove old ones in a later release), and for a destructive change restore the pre-migration dump
+(see the Postgres restore steps in [infrastructure.md](infrastructure.md)).
+
+**Rehearsal on the server (done for `0001`):** copy the code to `/tmp`, create a scratch database owned
+by the app role (`sudo -u postgres createdb -O cadenceguard migration_rehearsal`), point `DATABASE_URL`
+at it, run `alembic upgrade head`, `alembic check` and a downgrade with the deployed virtualenv, then
+`dropdb` it. The real database is never touched.
 
 ## Server hardening
 
@@ -166,5 +255,6 @@ not affected: the CI key connects on port 22, which stays open.
 * Everything runs on one t3.small (2 GB). The API is capped at `MemoryMax=512M`. ML workers for
   components B and C will probably need a larger or second instance.
 * Basic Auth is temporary. Real users, JWT and roles come with the operational roadmap (R1).
-* `/legacy/` and `/mqtt` are public, as they were before. The legacy page embeds MQTT connection
-  details in its JavaScript, so treat that path as public information.
+* `/mqtt` (Mosquitto WebSocket) is reachable without the dashboard login; the broker enforces its own
+  usernames. `/legacy/` is behind the dashboard login because the page embeds the read-only MQTT
+  `viewer` login.

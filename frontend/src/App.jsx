@@ -4,10 +4,16 @@ import Splash from './components/Splash'
 import PlusSpin from './components/PlusSpin'
 import Logo from './components/Logo'
 import Landing from './pages/Landing'
+import { AuthProvider } from './platform/auth/AuthProvider'
+import { RequireAuth } from './platform/auth/RequireAuth'
 import './App.css'
 
 // The monitoring dashboard (TypeScript + Recharts) loads only when visited.
 const Dashboard = lazy(() => import('./dashboard/Dashboard'))
+// Sign-in and account pages load only when visited.
+const Login = lazy(() => import('./platform/auth/Login'))
+const ChangePassword = lazy(() => import('./platform/auth/ChangePassword'))
+const Users = lazy(() => import('./platform/auth/Users'))
 
 function Home() {
   const [booting, setBooting] = useState(true)
@@ -43,18 +49,50 @@ function Loading() {
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route
-          path="/dashboard/*"
-          element={
-            <Suspense fallback={<Loading />}>
-              <Dashboard />
-            </Suspense>
-          }
-        />
-        <Route path="*" element={<Home />} />
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route
+            path="/login"
+            element={
+              <Suspense fallback={<Loading />}>
+                <Login />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/dashboard/*"
+            element={
+              <RequireAuth>
+                <Suspense fallback={<Loading />}>
+                  <Dashboard />
+                </Suspense>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/account/password"
+            element={
+              <RequireAuth>
+                <Suspense fallback={<Loading />}>
+                  <ChangePassword />
+                </Suspense>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <RequireAuth role="admin">
+                <Suspense fallback={<Loading />}>
+                  <Users />
+                </Suspense>
+              </RequireAuth>
+            }
+          />
+          <Route path="*" element={<Home />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   )
 }

@@ -22,6 +22,24 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    # Same major version as production (PostgreSQL 18). The migration tests run against this
+    # throwaway database; they refuse to run unless the database name ends in _test.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: cadenceguard_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/cadenceguard_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,10 +49,8 @@ jobs:
           cache-dependency-path: backend/requirements.lock
       - name: Install locked dependencies plus test tools
         run: pip install -r requirements.lock pytest httpx
-      - name: Tests
+      - name: "Tests (including migrations: upgrade, downgrade, drift check)"
         run: python -m pytest -q
-    # When the first Alembic migration exists, add a Postgres service container here and a step
-    # that runs `alembic upgrade head` from an empty database plus `alembic check` for drift.
 
   deploy:
     needs: test

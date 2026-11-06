@@ -1,0 +1,17 @@
+#!/bin/bash
+# Run the CadenceGuard admin CLI (python -m app.cli) with the production environment loaded.
+#
+#   sudo -u cadence-deploy /opt/cadenceguard/bin/cg-cli create-admin --email you@example.com --name 'Your Name' --password-stdin
+#   sudo -u cadence-deploy /opt/cadenceguard/bin/cg-cli set-password --email you@example.com --password-stdin
+#
+# With --password-stdin the password is read from standard input, so it never shows in the process list.
+# Not reachable with the CI deploy key (that key may only run `backend <sha>` or `frontend <sha>`).
+set -euo pipefail
+
+ROOT=/opt/cadenceguard
+cd "$ROOT/current"
+set -a
+# shellcheck disable=SC1091
+. "$ROOT/shared/.env"
+set +a
+exec "$ROOT/current/.venv/bin/python" -m app.cli "$@"
