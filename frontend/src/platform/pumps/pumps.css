@@ -1,0 +1,104 @@
+/* Pumps and alert rules (admin). Builds on the .au-* classes from platform/auth/auth.css. */
+
+.pm-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+}
+.pm-h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: normal;
+}
+.au-page code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--soft);
+  font-size: 0.92em;
+}
+
+/* discovered pumps */
+.pm-discovered {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft);
+  font-size: 13px;
+}
+.pm-chip .au-mute {
+  display: inline;
+}
+
+/* rule form */
+.pm-ruleform {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+.pm-span2 {
+  grid-column: span 2;
+}
+@media (max-width: 560px) {
+  .pm-span2 {
+    grid-column: span 1;
+  }
+}
+.pm-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  height: 38px;
+}
+.au-field .au-row select {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #cfcdc6;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+}
+.au-toolbar .au-row select {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #cfcdc6;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+}
+
+.pm-hint {
+  color: var(--bad);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.au-field input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+/* severity chips: colour only where it carries meaning */
+.pm-sev--critical {
+  color: var(--bad);
+  background: #fdeaea;
+  border-color: #f0b9b9;
+}
+.pm-sev--warning {
+  color: #8a5a00;
+  background: #fff5dc;
+  border-color: #f1d99a;
+}
+.pm-sev--info {
+  color: var(--ink-2);
+}

@@ -67,9 +67,13 @@ python -m app.cli create-admin --email you@example.com --name "Your Name"   # as
 uvicorn app.main:app --reload
 ```
 
-Then open the frontend and sign in. Roles: `viewer` (look), `operator` (also act on alerts, later),
+Then open the frontend and sign in at `/user` (viewers), `/operator` or `/admin`: each page admits only
+that role. Roles: `viewer` (look), `operator` (also act on alerts, later),
 `admin` (also manage users at `/admin/users`). More: `python -m app.cli --help`, and
 [docs/deployment.md](docs/deployment.md) for how sign-in works and the production steps.
+
+Admins can register pumps (the pump ID must equal the InfluxDB `pump_id` tag) and define alert rules at
+`/admin/pumps`; rules are only stored until the alert engine exists.
 
 Tests that touch the database only run against a throwaway database whose name ends in `_test`:
 `DATABASE_URL=postgresql+psycopg://.../cadenceguard_test pytest`. Without it they are skipped.

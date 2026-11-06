@@ -40,6 +40,7 @@ EXPECTED_TABLES = {
     "notifications",
     "refresh_tokens",
     "audit_log",
+    "alert_rules",
     "alembic_version",
 }
 
@@ -108,3 +109,16 @@ def test_users_table_enforces_its_rules(engine) -> None:
         insert("Mixed@Example.com")  # not lower-case
     with pytest.raises(IntegrityError):
         insert("boss@example.com", role="superuser")  # unknown role
+
+
+def test_migration_0003_never_drops_data(engine) -> None:
+    """0003 replaces the empty placeholder `pumps` table. If someone put rows in it, it must refuse."""
+    cfg = _config()
+    command.upgrade(cfg, "0002")
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO pumps (id) VALUES (1)"))
+    with pytest.raises(RuntimeError, match="will not drop data"):
+        command.upgrade(cfg, "head")
+    with engine.connect() as conn:  # nothing was lost and the schema was not changed
+        assert conn.execute(text("SELECT count(*) FROM pumps")).scalar_one() == 1
+    assert "alert_rules" not in inspect(engine).get_table_names()

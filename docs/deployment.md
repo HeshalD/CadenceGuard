@@ -26,7 +26,7 @@ never rebuilds the frontend.
 
 nginx (`deploy/nginx/cadenceguard.conf`) serves the frontend, proxies `/api/` and `/health` to the
 API, and keeps `/mqtt` (Mosquitto WebSocket) and `/legacy/` (the old live page) as before. The app
-sits behind temporary Basic Auth until real user login exists.
+signs users in itself (see Sign-in, users and roles below); nginx Basic Auth now protects only `/legacy/`.
 
 ### What a backend release does (`deploy/server/bin/release-backend`)
 
@@ -80,8 +80,9 @@ journalctl -u cadenceguard-api -n 100 --no-pager
 journalctl -u cadenceguard-api -f            # follow live
 ```
 
-### Dashboard login
+### Legacy page login (nginx Basic Auth)
 
+This password protects **only** `/legacy/` (the old MQTT page). Dashboard users sign in at `/login`.
 User `cadence`; the password is on the server:
 
 ```powershell
@@ -94,8 +95,8 @@ then update `~/.cadenceguard-dashboard-login` yourself.
 
 ## Sign-in, users and roles
 
-> **Status: built and tested in the repo (roadmap R1); not live on the server until the cutover below
-> is done.** Until then the site is still protected by the shared nginx password described above.
+> **Status: live since 2026-11-06 (roadmap R1).** The shared nginx password was removed from the app and
+> API; it now guards only `/legacy/`.
 
 **How it works**
 
@@ -115,6 +116,22 @@ then update `~/.cadenceguard-dashboard-login` yourself.
 * Five failed sign-ins for one email within 15 minutes block that email for the rest of the window
   (a correct sign-in resets the count). nginx also limits `/api/v1/auth/login` to 10 requests a minute
   per IP. Failures and admin actions are written to `audit_log`.
+
+**Three sign-in pages, one per role**
+
+| Page | Admits | Signing out returns to |
+|---|---|---|
+| `/user` | `viewer` accounts only | `/user` |
+| `/operator` | `operator` accounts only | `/operator` |
+| `/admin` | `admin` accounts only | `/admin` |
+
+Each page sends its role with the sign-in request and the server refuses any other role *before* creating
+a session (HTTP 403, "This is an operator account. Use the operator sign-in page.", audited as
+`login_wrong_portal`). A wrong password still answers the same generic 401 on every page, so the page
+never reveals which role an account has. `/login` redirects to the page used last on that browser
+(default `/user`), an expired session sends people back to their own page, and a protected link
+(e.g. `/dashboard/a1-mechanical`) is kept while switching between the pages. After signing in everyone
+lands on the dashboard; the roles differ in what the account menu and the API allow.
 
 **Create the first admin (on the server, after the backend with migration `0002` is deployed)**
 
@@ -139,7 +156,7 @@ Other commands (same `cg-cli` wrapper): `create-user --role operator|viewer|admi
   (all access tokens become invalid; refresh cookies still work, so also
   `UPDATE refresh_tokens SET revoked_at = now() WHERE revoked_at IS NULL;` to end sessions fully).
 
-**Cutover (one short window, in this order)**
+**Cutover (done on 2026-11-06; kept as the record, and as the procedure if it ever has to be repeated)**
 
 1. Push to `main`. CI deploys the backend (runs migration `0002`) and the frontend. From this moment
    the old frontend and the new API disagree, and the new frontend cannot get through the nginx
@@ -152,6 +169,45 @@ Other commands (same `cg-cli` wrapper): `create-user --role operator|viewer|admi
 Roll back by re-running the previous release (see "Roll back by hand") and the previous nginx config
 from `/var/backups/cadenceguard/nginx/`. Migration `0002` only adds tables, so the old code runs fine
 against it.
+
+## Pumps and alert rules
+
+> **Status: built and tested (roadmap R2); goes live with the next deploy.** It adds migration `0003`.
+
+**What exists**
+
+* `pumps`: the pumps CadenceGuard knows about. `pump_id` is the **same value as the InfluxDB `pump_id` tag**,
+  which is what links a record to its sensor data, and it can never be edited afterwards. Display name,
+  site, notes and an active flag are editable. Retire a pump by deactivating it; deleting it also deletes
+  its own rules.
+* `alert_rules`: when to raise an alert. A rule takes the latest, average, highest or lowest value of one
+  field (`mech` = A1, `water` = A2, `fused_features` = B) over a window, compares it with a threshold,
+  may require the condition to hold for a while, and has a severity (`info`, `warning`, `critical`) and a
+  cooldown. It applies to one pump or to every pump. `kind` is `threshold` or `ml_score`; they are
+  evaluated identically for now and the field is there so ML score rules can grow their own options later.
+* **Rules are only stored.** Evaluating them and raising alerts and notifications is the alert engine (R3).
+
+**Who can do what:** everyone signed in can read pumps and rules; only admins can create, edit or delete
+(and only admins can call `GET /api/v1/pumps/discovered`, which lists pumps that send data to InfluxDB but
+are not registered yet). Admins use **Pumps and alert rules** in the account menu (`/admin/pumps`).
+
+**Validation:** the API refuses a rule that can never work: an unknown A1/A2 field, a field from the wrong
+measurement, a true/false flag compared with a number, a non-finite threshold, or a pump that does not
+exist. `fused_features` field names are checked for format only, because B's field set changes with its
+version. The database repeats the format and range checks as constraints.
+
+**Migration `0003`** replaces the old id-only `pumps` placeholder. It **refuses to run if that table has
+any rows**, so it can never silently drop data.
+
+**Rehearsing a migration against real data (done for `0003`):** restore a dump of production into a scratch
+database owned by the app role and upgrade that:
+
+```bash
+sudo -u postgres createdb -O cadenceguard rehearsal
+sudo -u postgres pg_dump -Fc cadenceguard | sudo -u postgres pg_restore --no-owner --role=cadenceguard -d rehearsal
+# point DATABASE_URL at `rehearsal`, run `alembic upgrade head` and `alembic check`, then:
+sudo -u postgres dropdb rehearsal
+```
 
 ## Manual deploy (same path CI uses)
 
@@ -254,7 +310,8 @@ not affected: the CI key connects on port 22, which stays open.
 
 * Everything runs on one t3.small (2 GB). The API is capped at `MemoryMax=512M`. ML workers for
   components B and C will probably need a larger or second instance.
-* Basic Auth is temporary. Real users, JWT and roles come with the operational roadmap (R1).
+* Sign-in is live, but only a few things are role-gated so far: everything needs a signed-in user and
+  user management needs `admin`. `operator`-only actions arrive with alerts (R3).
 * `/mqtt` (Mosquitto WebSocket) is reachable without the dashboard login; the broker enforces its own
   usernames. `/legacy/` is behind the dashboard login because the page embeds the read-only MQTT
   `viewer` login.

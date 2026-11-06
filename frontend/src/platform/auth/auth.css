@@ -80,6 +80,16 @@
   color: var(--mute);
   font-size: 13px;
 }
+.au-switch {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--mute);
+  font-size: 13px;
+}
+.au-switch a {
+  color: var(--ink);
+}
 .au-foot a,
 .au-top__right a {
   color: var(--ink);

@@ -3,10 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { changePassword } from './api'
 import { useAuth } from './context'
 import PageFrame from './PageFrame'
+import { portalPath } from './portals'
 import './auth.css'
 
 export default function ChangePassword() {
-  const { signOut } = useAuth()
+  const { user, signOut } = useAuth()
   const navigate = useNavigate()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -25,8 +26,9 @@ export default function ChangePassword() {
     try {
       await changePassword(current, next)
       // The server ended every session, including this one.
+      const back = user ? portalPath(user.role) : '/user'
       await signOut()
-      navigate('/login', { replace: true, state: { message: 'Password changed. Sign in with the new one.' } })
+      navigate(back, { replace: true, state: { message: 'Password changed. Sign in with the new one.' } })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not change the password.')
       setBusy(false)

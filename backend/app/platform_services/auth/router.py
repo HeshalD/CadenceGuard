@@ -73,6 +73,16 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         # One message for "no such user", "wrong password" and "deactivated": nothing to enumerate.
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password.")
 
+    if body.portal is not None and user.role != body.portal:
+        # Right password, wrong door. Refuse before any session or cookie exists.
+        audit(db, "login_wrong_portal", actor_id=user.id, subject=email, ip=ip, detail=f"role={user.role} portal={body.portal}")
+        db.commit()
+        article = "an" if user.role[0] in "aeiou" else "a"
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            f"This is {article} {user.role} account. Use the {user.role} sign-in page.",
+        )
+
     issued = service.issue_session(db, user, request.headers.get("user-agent"))
     user.last_login_at = utcnow()
     audit(db, "login_ok", actor_id=user.id, subject=email, ip=ip)

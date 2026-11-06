@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from './context'
+import { portalPath } from './portals'
 import './auth.css'
 
 /** Who is signed in, with links to change the password, manage users (admins) and sign out. */
@@ -38,16 +39,22 @@ export default function AccountMenu() {
           Change password
         </Link>
         {hasRole('admin') && (
-          <Link to="/admin/users" onClick={close}>
-            Manage users
-          </Link>
+          <>
+            <Link to="/admin/users" onClick={close}>
+              Manage users
+            </Link>
+            <Link to="/admin/pumps" onClick={close}>
+              Pumps and alert rules
+            </Link>
+          </>
         )}
         <button
           type="button"
           onClick={async () => {
             close()
+            const back = portalPath(user.role) // the page this person signs in through
             await signOut()
-            navigate('/login', { replace: true })
+            navigate(back, { replace: true })
           }}
         >
           Sign out

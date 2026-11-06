@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -8,6 +9,8 @@ class LoginIn(BaseModel):
     email: str = Field(min_length=3, max_length=320)
     # Capped so nobody can make the server hash megabytes of input.
     password: str = Field(min_length=1, max_length=256)
+    # Which sign-in page the request came from. When given, the account's role must match it exactly.
+    portal: Literal["viewer", "operator", "admin"] | None = None
 
     @field_validator("email")
     @classmethod

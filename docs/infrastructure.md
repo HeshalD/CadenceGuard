@@ -89,14 +89,16 @@ Config source of truth: `deploy/nginx/cadenceguard.conf` (installed as
 
 | Path | Goes to | Auth |
 |---|---|---|
-| `/` | React build in `/var/www/cadenceguard/current` (SPA fallback to `index.html`) | Basic Auth |
-| `/api/` | FastAPI `127.0.0.1:8000`, rate limited to 30 req/s per IP | Basic Auth |
-| `/api/v1/realtime/` | same, no buffering, 1 h timeout (SSE/WebSocket ready) | Basic Auth |
+| `/` | React build in `/var/www/cadenceguard/current` (SPA fallback to `index.html`) | public files; the app shows its own sign-in page |
+| `/api/v1/auth/login` | sign-in, limited to 10 requests/min per IP (burst 5), `Cache-Control: no-store` | none (it is the sign-in) |
+| `/api/v1/auth/*` | refresh, logout, me, change-password; `no-store` | refresh cookie or access token |
+| `/api/` | FastAPI `127.0.0.1:8000`, rate limited to 30 req/s per IP | signed-in user (the API checks the token) |
+| `/api/v1/realtime/` | same, no buffering, 1 h timeout (SSE/WebSocket ready) | signed-in user |
 | `/health` | FastAPI liveness probe | open |
 | `/mqtt` | Mosquitto WebSocket `127.0.0.1:9001` | none (broker auth) |
 | `/legacy/` | the previous live MQTT page, from `/var/www/cadence/` | Basic Auth |
 
-Dashboard login: user `cadence`, password in `~/.cadenceguard-dashboard-login` on the server.
+People sign in at `/login` with their own account (first admin: `heshal.dissanayake1@gmail.com`; more users via `/admin/users`). The nginx password (user `cadence`, in `~/.cadenceguard-dashboard-login`) now guards only `/legacy/`.
 `/legacy/` embeds the read-only MQTT `viewer` login in its JavaScript, so it sits behind the same Basic
 Auth. The `viewer` password was rotated on 2026-11-06 (it had been public); the current value is in
 `/etc/cadenceguard/mqtt-viewer.login` (root-only).
@@ -112,7 +114,7 @@ Auth. The `viewer` password was rotated on 2026-11-06 (it had been public); the 
 | Database / role | both named `cadenceguard` |
 | Password | random, stored on the server in `~/.cadenceguard-db` (mode 600, user `ubuntu`) |
 | Tuning file | `/etc/postgresql/18/main/conf.d/cadenceguard.conf` |
-| Tables | **none yet in production.** Migration `0001` (`users` plus placeholder `pumps`, `alerts`, `notifications`) is in the repo and applies on the next backend deploy. Rehearsed against a scratch database on this server first |
+| Tables | migration `0002` applied 2026-11-06: `users`, `refresh_tokens`, `audit_log`, plus id-only placeholders `pumps`, `alerts`, `notifications` (real columns arrive with R2/R3). Rehearsed on a scratch database first; a pre-migration dump is in `/opt/cadenceguard/shared/pre-migration/` |
 
 Tuning applied for a shared 2 GB host: `max_connections=20`, `shared_buffers=128MB`,
 `effective_cache_size=512MB`, `work_mem=4MB`, `maintenance_work_mem=64MB`, `wal_compression=on`,
@@ -332,8 +334,8 @@ Full runbook: [deployment.md](deployment.md). Summary:
 - **Influx access for the API:** a dedicated **read-only** token scoped to `pumps` and
   `fused_features`, stored only in the server `.env`. It was minted by `bootstrap.sh` and never
   printed.
-- **Auth:** nginx `auth_basic` in front of everything except `/health`, `/mqtt` and `/legacy/`,
-  until real login ships (R1).
+- **Auth:** the app signs users in (Argon2id, 15 min JWT + rotating refresh cookie, roles, audit log; see
+  deployment.md). nginx `auth_basic` remains only on `/legacy/`.
 - **Process model:** `cadenceguard-api` now; `cadenceguard-worker` (alert evaluation and
   notification delivery) after online; `cadenceguard-ml-*` workers later, each with `MemoryMax=`.
 - **Repo files:** `deploy/server/` (bootstrap, release scripts, systemd unit, nginx installer),
@@ -343,8 +345,8 @@ Full runbook: [deployment.md](deployment.md). Summary:
 
 | # | Step | Notes |
 |---|---|---|
-| R1 | Users and auth | **Built and tested; goes live at the cutover** (see docs/deployment.md, 'Sign-in, users and roles'). Argon2id, 15 min JWT + rotating refresh cookie, roles viewer/operator/admin, per-email lockout + nginx rate limit, audit log, admin page `/admin/users`, CLI. Replaces nginx Basic Auth and is what the mobile app needs |
-| R2 | Pumps and alert rules | Pump metadata in Postgres keyed by the same `pump_id` as the Influx tag |
+| R1 | Users and auth | **Live since 2026-11-06** (see docs/deployment.md, 'Sign-in, users and roles'). Argon2id, 15 min JWT + rotating refresh cookie, roles viewer/operator/admin, per-email lockout + nginx rate limit, audit log, admin page `/admin/users`, CLI. Replaces nginx Basic Auth and is what the mobile app needs |
+| R2 | Pumps and alert rules | **Built and tested; goes live with the next deploy** (migration `0003`; see docs/deployment.md, 'Pumps and alert rules'). Pump metadata in Postgres keyed by the same `pump_id` as the Influx tag, and per-pump or global threshold / ML-score rules. Admin page `/admin/pumps`. Rules are stored only; the engine that evaluates them is R3 |
 | R3 | Alert engine and notifications | Worker evaluates rules; Postgres-backed outbox queue (`FOR UPDATE SKIP LOCKED`), no Redis or Celery. Channels: in-app, email (SES), later SMS (SNS) and mobile push |
 | R4 | Realtime and operational charts | SSE or WebSocket alert feed, saved views and preferences |
 | R5 | Mobile-ready API | Versioned API, token refresh, push-token registration |
@@ -373,12 +375,12 @@ under `backend/app/platform_services/` and the models in `backend/app/db/models/
 - [x] Rebooted onto kernel 7.0.0-1016-aws (2026-11-05); every service and the firewall came back by themselves
 - [x] Created a dedicated operator token `cadenceguard-ops` for backups/admin (backup job switched and tested incl. S3), and a scoped dev token `dev-heshal` (read `pumps`, read/write `fused_features`) now used in the local `.env`. Nothing on the server uses the leaked token any more
 - [x] MQTT `viewer` password rotated and `/legacy/` put behind the dashboard login (2026-11-06). Device accounts `esp32` / `esp32a2` were never public and were left alone
+- [x] **R1 sign-in live (2026-11-06)**: backend + frontend deployed by CI (156 tests incl. Postgres 18), migration `0002` applied, first admin created, nginx switched over
 - [x] Hardening: Influx bound to localhost, ufw (22/80/443/8883), fail2ban, auto security updates, log caps, per-minute watchdog
 - [x] `.env.example` token replaced with a placeholder (the old value is still in git history, so it must still be rotated)
 
 **Do these next (they need you):**
 
-- [ ] **R1 cutover**: push to `main`, create the first admin, install the new nginx config (steps in [deployment.md](deployment.md)). Until then the site still uses the shared nginx password. The new migration `0002` and the new code were rehearsed against a scratch database on this server first
 - [ ] **Add the GitHub secrets and push** so CI can deploy (steps in [deployment.md](deployment.md))
 - [ ] **Delete the leaked Influx admin token** `117b298e14ba0000` (the original `cadenceguard` token). It was in `.env.example` and is in git history on all branches, it is **still live and operator-level**, and nothing on the server uses it any more. Deleted tokens cannot be recovered, and anyone who copied it from `.env.example` will get 401, so each teammate needs their own scoped token first. Delete with the new ops token: `curl -X DELETE http://127.0.0.1:8086/api/v2/authorizations/117b298e14ba0000 -H "Authorization: Token $(sudo cat /etc/cadenceguard/influx-backup.token)"` (run on the server). Also consider deleting the unused all-access `backup` token `1197537c3cba0000`
 - [ ] EBS snapshot of the instance (console)
@@ -406,7 +408,7 @@ under `backend/app/platform_services/` and the models in `backend/app/db/models/
 - Native Postgres (chosen for now) vs RDS later, once the ML workers need the RAM.
 
 Decided by default during the first deployment (change if you disagree): the old page moved to
-`/legacy/`, and one shared Basic Auth login protects the app until R1.
+`/legacy/` (still behind the nginx password; the shared password for the app itself was replaced by real sign-in on 2026-11-06).
 
 ---
 

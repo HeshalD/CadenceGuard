@@ -7,7 +7,7 @@ export interface AuthState {
   status: AuthStatus
   user: AuthUser | null
   /** Resolves on success; rejects with an Error whose message is safe to show the user. */
-  signIn: (email: string, password: string) => Promise<void>
+  signIn: (email: string, password: string, portal?: Role) => Promise<void>
   signOut: () => Promise<void>
   hasRole: (minimum: Role) => boolean
 }

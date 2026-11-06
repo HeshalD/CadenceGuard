@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { login, logout } from './api'
 import { AuthCtx, type AuthState, type AuthStatus } from './context'
 import { installAuthFetch, refreshSession } from './fetchInterceptor'
+import { rememberPortal } from './portals'
 import { tokenStore } from './tokenStore'
 import { ROLES, type AuthUser, type Role } from './types'
 
@@ -25,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     startup ??= refreshSession()
     startup.then((session) => {
       if (!live) return
+      if (session) rememberPortal(session.user.role)
       setUser(session?.user ?? null)
       setStatus(session ? 'authenticated' : 'anonymous')
     })
@@ -33,8 +35,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const session = await login(email, password)
+  const signIn = useCallback(async (email: string, password: string, portal?: Role) => {
+    const session = await login(email, password, portal)
+    rememberPortal(session.user.role)
     setUser(session.user)
     setStatus('authenticated')
   }, [])

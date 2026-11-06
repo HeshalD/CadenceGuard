@@ -1,10 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Splash from './components/Splash'
 import PlusSpin from './components/PlusSpin'
 import Logo from './components/Logo'
 import Landing from './pages/Landing'
 import { AuthProvider } from './platform/auth/AuthProvider'
+import { lastPortalPath } from './platform/auth/portals'
 import { RequireAuth } from './platform/auth/RequireAuth'
 import './App.css'
 
@@ -14,6 +15,7 @@ const Dashboard = lazy(() => import('./dashboard/Dashboard'))
 const Login = lazy(() => import('./platform/auth/Login'))
 const ChangePassword = lazy(() => import('./platform/auth/ChangePassword'))
 const Users = lazy(() => import('./platform/auth/Users'))
+const PumpsAdmin = lazy(() => import('./platform/pumps/Pumps'))
 
 function Home() {
   const [booting, setBooting] = useState(true)
@@ -38,6 +40,12 @@ function Home() {
   )
 }
 
+// The old single /login address now leads to the sign-in page this browser used last (default: viewer).
+function LoginRedirect() {
+  const location = useLocation()
+  return <Navigate to={lastPortalPath()} replace state={location.state} />
+}
+
 function Loading() {
   return (
     <div className="app-loading" role="status" aria-label="Loading">
@@ -52,11 +60,29 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/login" element={<LoginRedirect />} />
+          {/* One sign-in page per role; the server admits only that role on each. */}
           <Route
-            path="/login"
+            path="/user"
             element={
               <Suspense fallback={<Loading />}>
-                <Login />
+                <Login role="viewer" />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/operator"
+            element={
+              <Suspense fallback={<Loading />}>
+                <Login role="operator" />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <Suspense fallback={<Loading />}>
+                <Login role="admin" />
               </Suspense>
             }
           />
@@ -83,9 +109,19 @@ function App() {
           <Route
             path="/admin/users"
             element={
-              <RequireAuth role="admin">
+              <RequireAuth role="admin" loginPath="/admin">
                 <Suspense fallback={<Loading />}>
                   <Users />
+                </Suspense>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/pumps"
+            element={
+              <RequireAuth role="admin" loginPath="/admin">
+                <Suspense fallback={<Loading />}>
+                  <PumpsAdmin />
                 </Suspense>
               </RequireAuth>
             }

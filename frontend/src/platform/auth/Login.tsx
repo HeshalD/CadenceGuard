@@ -2,17 +2,22 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import Logo from '../../components/Logo'
 import { useAuth } from './context'
+import { PORTAL_LIST, PORTALS } from './portals'
+import type { Role } from './types'
 import './auth.css'
+
+const SIGN_IN_PATHS = new Set<string>(['/login', ...PORTAL_LIST.map((p) => p.path)])
 
 /** Only follow in-site paths after signing in, never an address someone put in a link. */
 function safeDestination(from: unknown): string {
-  if (typeof from !== 'string' || !from.startsWith('/') || from.startsWith('//') || from.startsWith('/login')) {
-    return '/dashboard'
-  }
-  return from
+  if (typeof from !== 'string' || !from.startsWith('/') || from.startsWith('//')) return '/dashboard'
+  const path = from.split(/[?#]/)[0]
+  return SIGN_IN_PATHS.has(path) ? '/dashboard' : from
 }
 
-export default function Login() {
+/** One sign-in page per role (/user, /operator, /admin). The server admits only that role here. */
+export default function Login({ role }: { role: Role }) {
+  const portal = PORTALS[role]
   const { status, signIn } = useAuth()
   const location = useLocation()
   const state = (location.state ?? {}) as { from?: string; message?: string }
@@ -28,7 +33,7 @@ export default function Login() {
     setBusy(true)
     setError(null)
     try {
-      await signIn(email, password)
+      await signIn(email, password, role)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not sign in.')
       setPassword('')
@@ -43,8 +48,11 @@ export default function Login() {
           <Logo size={44} stroke={9} />
           <span>CadenceGuard</span>
         </div>
+        <div>
+          <span className="au-chip">{portal.name} access</span>
+        </div>
         <h1 className="au-title">Sign in</h1>
-        <p className="au-sub">Predictive maintenance monitoring for pump stations.</p>
+        <p className="au-sub">{portal.blurb}</p>
 
         {state.message && (
           <div className="au-note" role="status">
@@ -82,8 +90,20 @@ export default function Login() {
         <button className="au-btn" type="submit" disabled={busy || !email || !password}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
+
         <p className="au-foot">
           Accounts are created by an administrator. <Link to="/">Back to home</Link>
+        </p>
+        <p className="au-switch">
+          Other sign-in pages:{' '}
+          {PORTAL_LIST.filter((p) => p.role !== role).map((p, i) => (
+            <span key={p.role}>
+              {i > 0 && ' · '}
+              <Link to={p.path} state={location.state}>
+                {p.name}
+              </Link>
+            </span>
+          ))}
         </p>
       </form>
     </div>

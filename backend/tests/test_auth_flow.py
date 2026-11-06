@@ -163,6 +163,53 @@ def test_login_validates_its_input(client) -> None:
     assert client.post("/api/v1/auth/login", json={}).status_code == 422
 
 
+# ------------------------------------------------------------ sign-in portals
+
+
+def portal_login(client: TestClient, portal: str | None, email: str = ADMIN, password: str = GOOD):
+    body = {"email": email, "password": password}
+    if portal is not None:
+        body["portal"] = portal
+    return client.post("/api/v1/auth/login", json=body)
+
+
+@pytest.mark.parametrize("role", ["viewer", "operator", "admin"])
+def test_portal_admits_only_its_own_role(db, db_engine, client, role) -> None:
+    for r in ("viewer", "operator", "admin"):
+        make_user(db, email=f"{r}@example.com", role=r)
+    for portal in ("viewer", "operator", "admin"):
+        c = TestClient(app, base_url="https://testserver")
+        resp = portal_login(c, portal, email=f"{role}@example.com")
+        if portal == role:
+            assert resp.status_code == 200 and resp.json()["user"]["role"] == role
+        else:
+            assert resp.status_code == 403
+            article = "an" if role[0] in "aeiou" else "a"
+            assert f"This is {article} {role} account. Use the {role} sign-in page." == resp.json()["detail"]
+
+
+def test_a_refused_portal_creates_no_session_and_is_audited(db, db_engine, client) -> None:
+    make_user(db, email="v@example.com", role="viewer")
+    r = portal_login(client, "admin", email="v@example.com")
+    assert r.status_code == 403
+    assert "set-cookie" not in r.headers and "access_token" not in r.text
+    assert count(db_engine, "SELECT count(*) FROM refresh_tokens") == 0
+    assert count(db_engine, "SELECT count(*) FROM audit_log WHERE action='login_wrong_portal'") == 1
+    assert count(db_engine, "SELECT count(*) FROM users WHERE last_login_at IS NOT NULL") == 0
+
+
+def test_a_wrong_password_on_any_portal_looks_the_same_as_before(db, client) -> None:
+    make_user(db, role="admin")
+    r = portal_login(client, "viewer", password="not-the-password-1")
+    assert r.status_code == 401 and r.json()["detail"] == "Incorrect email or password."  # no role hint
+
+
+def test_login_without_a_portal_still_works_and_unknown_portals_are_rejected(db, client) -> None:
+    make_user(db)
+    assert portal_login(client, None).status_code == 200
+    assert portal_login(client, "superuser").status_code == 422
+
+
 # ----------------------------------------------------------------- /me
 
 

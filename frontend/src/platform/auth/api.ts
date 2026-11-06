@@ -37,13 +37,13 @@ async function ok(res: Response): Promise<void> {
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', Accept: 'application/json' }
 
-export async function login(email: string, password: string): Promise<SessionResponse> {
+export async function login(email: string, password: string, portal?: Role): Promise<SessionResponse> {
   let res: Response
   try {
     res = await fetch('/api/v1/auth/login', {
       method: 'POST',
       headers: JSON_HEADERS,
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, portal }),
     })
   } catch {
     throw new AuthApiError(0, 'Cannot reach the CadenceGuard server.')
