@@ -29,3 +29,6 @@ Thumbs.db
 .pio/
 
 CadenceGuard-B_Fusion_Pipeline/
+
+exports/
+docs/portfolio-case-study.md
