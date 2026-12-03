@@ -1,0 +1,25 @@
+{
+  "gravity_low_g": 0.8284378731904388,
+  "gravity_high_g": 0.8366098770368953,
+  "gravity_reference_messages": 3694,
+  "split": [
+    {
+      "split": "train",
+      "first_day": "2026-11-02",
+      "last_day": "2026-11-18",
+      "days": 13
+    },
+    {
+      "split": "tune",
+      "first_day": "2026-11-19",
+      "last_day": "2026-11-22",
+      "days": 4
+    },
+    {
+      "split": "test",
+      "first_day": "2026-11-23",
+      "last_day": "2026-11-27",
+      "days": 5
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "rules_version": "v2 (changes 1-2 of 5: kurtosis spikes review-only; repeats reject later copies only)",
+  "rules_version": "v2 (changes 1-5 of 5)",
   "input_file": "a1_mech.csv.gz",
   "input_sha256": "781a3eed7d0e7728597a0d0f378847d59290bfcd68953496cac5793a800f4d88",
   "local_utc_offset_hours": 5.5,
@@ -15,10 +15,29 @@
     "jump_threshold_c": 5.0
   },
   "vibration": {
-    "gravity_min_g": 0.75,
-    "gravity_max_g": 0.92,
     "review_low_std_below_g": 0.005,
     "review_high_std_above_g": 1.0,
-    "review_kurtosis_above": 50.0
+    "review_kurtosis_above": 50.0,
+    "gravity_reference": {
+      "quiet_std_below_g": 0.05,
+      "lower_percentile": 0.5,
+      "upper_percentile": 99.5
+    }
+  },
+  "split": {
+    "train_fraction": 0.6,
+    "tune_fraction": 0.2
+  },
+  "model_inputs": {
+    "use": [
+      "vibration (order statistics across the three axes)"
+    ],
+    "left_out": [
+      "temperature",
+      "ae_cps and ae_threshold_used",
+      "current",
+      "ae_band_*",
+      "mic_*"
+    ]
   }
 }
