@@ -1,7 +1,6 @@
 {
-  "gravity_low_g": 0.8284378731904388,
-  "gravity_high_g": 0.8366098770368953,
-  "gravity_reference_messages": 3694,
+  "gravity_tolerance_g": 0.004180814703421082,
+  "gravity_tolerance_training_messages": 3604,
   "split": [
     {
       "split": "train",

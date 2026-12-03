@@ -8,9 +8,12 @@ Change 2: for repeated feature sets the FIRST message is kept and only later
           same values, so no future data is used.
 Change 3: model features do not depend on which axis is called X, Y or Z
           (see 06_model_table_v2.py).
-Change 4: the accepted gravity range is not typed in by hand. It is calculated
-          from the TRAINING period only, by the written procedure in
-          settings_v2.json, and saved to results/derived_v2.json.
+Change 4: the gravity check is not a typed-in range. A message is accepted if its
+          gravity is close to the median gravity of quiet messages in the previous
+          24 hours (earlier messages only), so slow drift is followed. "Close" is
+          the 99.5th percentile of the gaps seen in the TRAINING days. Messages
+          with too little earlier reference data are rejected. Values are saved
+          to results/derived_v2.json.
 Change 5: model inputs are vibration only (see settings_v2.json "model_inputs").
 
 All other rules are the same as v1.
@@ -21,7 +24,8 @@ import numpy as np
 import pandas as pd
 
 from common import (AXES, DERIVED_V2_FILE, FLAGGED_V2_FILE, RESULTS, WIDE_FILE,
-                    gravity_range, largest_axis_std, load_settings)
+                    gravity_reference_median, gravity_tolerance, largest_axis_std,
+                    load_settings)
 
 
 def flag_temperature(df: pd.DataFrame, cfg: dict) -> None:
@@ -87,16 +91,20 @@ def flag_vibration(df: pd.DataFrame, cfg: dict) -> dict:
     df["vib_gravity_g"] = gravity
 
     ref = cfg["gravity_reference"]
-    train = df[(df["split"] == "train")]
-    low, high, n_ref = gravity_range(
-        train, ref["quiet_std_below_g"], ref["lower_percentile"], ref["upper_percentile"]
+    median, is_ref = gravity_reference_median(
+        df, ref["quiet_std_below_g"], ref["tracking_window"], ref["min_reference_messages"]
     )
-    df["vib_bad_gravity"] = present & ((gravity < low) | (gravity > high))
+    tolerance, n_train = gravity_tolerance(df, median, is_ref, ref["tolerance_percentile"])
+    df["vib_gravity_ref_g"] = median
+    df["vib_gravity_no_reference"] = present & median.isna()
+    df["vib_bad_gravity"] = present & (
+        median.isna() | ((gravity - median).abs() > tolerance)
+    )
 
     largest_std = largest_axis_std(df)
     df["vib_review_low"] = present & (largest_std < cfg["review_low_std_below_g"])
     df["vib_review_high"] = present & (largest_std > cfg["review_high_std_above_g"])
-    return {"gravity_low_g": low, "gravity_high_g": high, "gravity_reference_messages": n_ref}
+    return {"gravity_tolerance_g": tolerance, "gravity_tolerance_training_messages": n_train}
 
 
 def main() -> None:
@@ -130,8 +138,8 @@ def main() -> None:
     DERIVED_V2_FILE.write_text(json.dumps(derived, indent=2) + "\n", encoding="utf-8")
     print(f"Messages flagged : {len(df):,}")
     print(f"Splits           : {split_info}")
-    print(f"Gravity range    : {derived['gravity_low_g']:.4f} to {derived['gravity_high_g']:.4f} g "
-          f"(from {derived['gravity_reference_messages']:,} training messages)")
+    print(f"Gravity tolerance: +/- {derived['gravity_tolerance_g']:.4f} g around the "
+          f"previous-24h median (from {derived['gravity_tolerance_training_messages']:,} training messages)")
     print(f"Saved            : {FLAGGED_V2_FILE}")
 
 

@@ -1,5 +1,5 @@
 {
-  "rules_version": "v2 (changes 1-5 of 5)",
+  "rules_version": "v2 (changes 1-5; gravity check follows slow drift using earlier messages only)",
   "input_file": "a1_mech.csv.gz",
   "input_sha256": "781a3eed7d0e7728597a0d0f378847d59290bfcd68953496cac5793a800f4d88",
   "local_utc_offset_hours": 5.5,
@@ -20,8 +20,9 @@
     "review_kurtosis_above": 50.0,
     "gravity_reference": {
       "quiet_std_below_g": 0.05,
-      "lower_percentile": 0.5,
-      "upper_percentile": 99.5
+      "tracking_window": "24h",
+      "min_reference_messages": 30,
+      "tolerance_percentile": 99.5
     }
   },
   "split": {

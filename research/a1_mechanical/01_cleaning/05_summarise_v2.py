@@ -4,7 +4,8 @@ import json
 import pandas as pd
 
 from common import (DERIVED_V2_FILE, FLAGGED_FILE, FLAGGED_V2_FILE, RESULTS,
-                    gravity_range, largest_axis_std, load_settings)
+                    gravity_reference_median, gravity_tolerance, largest_axis_std,
+                    load_settings)
 
 TEMP_FLAGS = {
     "temp_missing": "Missing",
@@ -15,7 +16,8 @@ TEMP_FLAGS = {
 VIB_FLAGS = {
     "vib_missing": "Missing",
     "vib_repeated": "Repeat of an earlier message (first copy kept)",
-    "vib_bad_gravity": "Gravity outside range calculated from training data",
+    "vib_bad_gravity": "Gravity too far from the previous-24h median (or no reference)",
+    "vib_gravity_no_reference": "   of which: too little earlier reference data",
 }
 REVIEW_FLAGS = {
     "vib_review_spike": "Spiky window (kurtosis above review level)",
@@ -33,7 +35,9 @@ def table(df: pd.DataFrame, names: dict) -> list:
 
 
 def compare(main_df: pd.DataFrame) -> list:
-    v1 = pd.read_csv(FLAGGED_FILE, index_col="time_utc").loc[main_df.index]
+    v1 = pd.read_csv(FLAGGED_FILE, index_col="time_utc")
+    v1.index = pd.to_datetime(v1.index, format="ISO8601", utc=True)
+    v1 = v1.loc[main_df.index]
     gained = main_df["use_vibration"] & ~v1["use_vibration"]
     lost = ~main_df["use_vibration"] & v1["use_vibration"]
     return [
@@ -41,7 +45,7 @@ def compare(main_df: pd.DataFrame) -> list:
         f"- Passed vibration in v2: {int(main_df['use_vibration'].sum()):,}",
         f"- Newly passing in v2: {int(gained.sum()):,}",
         f"- Passing in v1 but not in v2: {int(lost.sum()):,}",
-        f"  (v1 used a hand-set gravity range of 0.75 to 0.92 g, v2 uses the calculated one)",
+        f"  (v1 used a hand-set gravity range of 0.75 to 0.92 g, v2 tracks gravity over time)",
     ]
 
 
@@ -49,28 +53,32 @@ def per_split(main_df: pd.DataFrame, derived: dict) -> list:
     ref = main_df[~main_df["vib_missing"] & ~main_df["vib_repeated"]]
     quiet = ref[largest_axis_std(ref) < 0.05]
     lines = ["| Split | Days | Messages | Passed vibration | Passed share | "
-             "Median gravity, quiet messages (g) |", "|---|---:|---:|---:|---:|---:|"]
+             "Quiet messages rejected on gravity |", "|---|---:|---:|---:|---:|---:|"]
     for item in derived["split"]:
         rows = main_df[main_df["split"] == item["split"]]
-        g = quiet[quiet["split"] == item["split"]]["vib_gravity_g"].median()
+        qs = quiet[quiet["split"] == item["split"]]
         p = int(rows["use_vibration"].sum())
+        r = int(qs["vib_bad_gravity"].sum())
         lines.append(f"| {item['split']} ({item['first_day']} to {item['last_day']}) | "
-                     f"{item['days']} | {len(rows):,} | {p:,} | {p / len(rows):.1%} | {g:.4f} |")
+                     f"{item['days']} | {len(rows):,} | {p:,} | {p / len(rows):.1%} | "
+                     f"{r:,} of {len(qs):,} ({r / len(qs):.1%}) |")
     return lines
 
 
-def sensitivity(main_df: pd.DataFrame, settings: dict) -> list:
-    train = main_df[main_df["split"] == "train"]
+def sensitivity(df_all: pd.DataFrame, settings: dict) -> list:
     base = settings["vibration"]["gravity_reference"]
-    other = ~main_df["vib_missing"] & ~main_df["vib_repeated"]
-    lines = ["| Quiet cut-off (g) | Percentiles | Range (g) | Passed vibration |",
-             "|---:|---|---|---:|"]
-    for quiet in (0.02, base["quiet_std_below_g"], 0.1):
-        for lo, hi in ((0.1, 99.9), (base["lower_percentile"], base["upper_percentile"]), (2.5, 97.5)):
-            low, high, _ = gravity_range(train, quiet, lo, hi)
-            ok = other & (main_df["vib_gravity_g"] >= low) & (main_df["vib_gravity_g"] <= high)
-            mark = " (used)" if (quiet, lo, hi) == (base["quiet_std_below_g"], base["lower_percentile"], base["upper_percentile"]) else ""
-            lines.append(f"| {quiet}{mark} | {lo} to {hi} | {low:.4f} to {high:.4f} | {int(ok.sum()):,} |")
+    main_mask = df_all["in_main_period"]
+    lines = ["| Tracking window | Tolerance percentile | Tolerance (g) | Passed vibration |",
+             "|---|---:|---:|---:|"]
+    for window in ("12h", base["tracking_window"], "48h"):
+        median, is_ref = gravity_reference_median(
+            df_all, base["quiet_std_below_g"], window, base["min_reference_messages"])
+        for pct in (99.0, base["tolerance_percentile"], 99.9):
+            tol, _ = gravity_tolerance(df_all, median, is_ref, pct)
+            ok = (~df_all["vib_missing"] & ~df_all["vib_repeated"] & median.notna()
+                  & ((df_all["vib_gravity_g"] - median).abs() <= tol) & main_mask)
+            mark = " (used)" if (window, pct) == (base["tracking_window"], base["tolerance_percentile"]) else ""
+            lines.append(f"| {window}{mark} | {pct} | {tol:.4f} | {int(ok.sum()):,} |")
     return lines
 
 
@@ -80,6 +88,8 @@ def main() -> None:
     df = pd.read_csv(FLAGGED_V2_FILE, index_col="time_utc", keep_default_na=False,
                      na_values=[""], dtype={"split": "string"})
     df["split"] = df["split"].fillna("")
+    df.index = pd.to_datetime(df.index, format="ISO8601", utc=True)
+    df_all = df
     main_df = df[df["in_main_period"]]
     n = len(main_df)
 
@@ -118,16 +128,16 @@ def main() -> None:
         "",
         "Passing does not prove a reading is correct. It means these checks found no problem.",
         "",
-        "## Gravity range (calculated from the training period only)",
-        f"- Accepted range: {derived['gravity_low_g']:.4f} to {derived['gravity_high_g']:.4f} g",
-        f"- Reference messages used: {derived['gravity_reference_messages']:,}",
+        "## Gravity check (follows slow drift, earlier messages only)",
+        f"- Allowed distance from the previous-24h median of quiet messages: {derived['gravity_tolerance_g']:.4f} g",
+        f"- Training messages used to set the distance: {derived['gravity_tolerance_training_messages']:,}",
         "",
         "## Train, tune and test split (whole local days, in time order)",
         *per_split(main_df, derived),
         "",
-        "## Sensitivity of the gravity range to its two chosen settings",
-        "Counts messages that are not missing and not repeats and have gravity inside the range.",
-        *sensitivity(main_df, settings),
+        "## Sensitivity of the gravity check to its chosen settings",
+        "Counts main-period messages that are not missing, not repeats and pass the gravity check.",
+        *sensitivity(df_all, settings),
         "",
         "## Change from v1",
         *compare(main_df),
@@ -142,9 +152,7 @@ def main() -> None:
     RESULTS.mkdir(exist_ok=True)
     (RESULTS / "summary_v2.md").write_text("\n".join(out), encoding="utf-8")
 
-    local = pd.to_datetime(df.index, format="ISO8601", utc=True) + pd.Timedelta(
-        hours=settings["local_utc_offset_hours"]
-    )
+    local = df.index + pd.Timedelta(hours=settings["local_utc_offset_hours"])
     daily = (
         df.assign(day=local.date)[df["in_main_period"].to_numpy()]
         .groupby("day")

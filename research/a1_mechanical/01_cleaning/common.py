@@ -26,17 +26,24 @@ def largest_axis_std(df):
     return df[[f"accel_{a}_std" for a in AXES]].max(axis=1)
 
 
-def gravity_range(df, quiet_std_below_g, lower_percentile, upper_percentile):
-    """Accepted range for the length of the mean acceleration vector.
+def gravity_reference_median(df, quiet_std_below_g, window, min_reference_messages):
+    """For every message: median gravity of the quiet reference messages in the
+    window BEFORE it (the message itself and anything later are never used).
 
-    `df` must already be limited to the TRAINING period. Only messages that are
-    present, not repeats and quiet (largest axis std below the cut-off) are
-    used, because only there is the mean clearly just gravity.
-    Returns (low, high, number_of_reference_messages).
+    Reference messages are present, not repeats and quiet (largest axis std below
+    the cut-off), because only there is the mean clearly just gravity. NaN means
+    fewer than `min_reference_messages` reference messages in the window.
     """
-    ref = df[~df["vib_missing"] & ~df["vib_repeated"]]
-    ref = ref[largest_axis_std(ref) < quiet_std_below_g]
-    low, high = ref["vib_gravity_g"].quantile(
-        [lower_percentile / 100, upper_percentile / 100]
-    )
-    return float(low), float(high), int(len(ref))
+    is_ref = ~df["vib_missing"] & ~df["vib_repeated"] & (largest_axis_std(df) < quiet_std_below_g)
+    reference = df["vib_gravity_g"].where(is_ref)
+    median = reference.rolling(window, closed="left", min_periods=min_reference_messages).median()
+    return median, is_ref
+
+
+def gravity_tolerance(df, median, is_ref, percentile):
+    """Allowed distance from the tracked median, from the TRAINING period only:
+    the given percentile of |gravity - tracked median| over training reference
+    messages that have a tracked median."""
+    train = (df["split"] == "train") & is_ref & median.notna()
+    gap = (df.loc[train, "vib_gravity_g"] - median[train]).abs()
+    return float(gap.quantile(percentile / 100)), int(train.sum())
