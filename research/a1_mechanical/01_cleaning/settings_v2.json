@@ -1,5 +1,5 @@
 {
-  "rules_version": "v2 (change 1 of 5: kurtosis spikes are review-only)",
+  "rules_version": "v2 (changes 1-2 of 5: kurtosis spikes review-only; repeats reject later copies only)",
   "input_file": "a1_mech.csv.gz",
   "input_sha256": "781a3eed7d0e7728597a0d0f378847d59290bfcd68953496cac5793a800f4d88",
   "local_utc_offset_hours": 5.5,

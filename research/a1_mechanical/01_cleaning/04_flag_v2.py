@@ -2,7 +2,13 @@
 
 Change 1 of 5: a high-kurtosis (spiky) window is now REVIEW only. A real
 bearing fault can also raise kurtosis, so rejecting on it could remove the
-signal we want to detect. All other rules are the same as v1.
+signal we want to detect.
+
+Change 2 of 5: for repeated feature sets, the FIRST message is kept and only
+later copies are rejected. A message counts as a repeat only if an EARLIER
+message has exactly the same values, so no future data is used.
+
+All other rules are the same as v1.
 
 Two kinds of flag:
   reject : the reading is not used for model work
@@ -43,9 +49,17 @@ def flag_vibration(df: pd.DataFrame, cfg: dict) -> None:
     df["vib_missing"] = ~present
 
     # All accelerometer features exactly equal to another message.
-    # Real sensor noise makes this very unlikely. Every copy is flagged.
+    # Real sensor noise makes this very unlikely.
+    # vib_repeated      : an EARLIER message has exactly the same values
+    #                     (the first copy is NOT flagged). Used for rejection.
+    # vib_repeated_any  : every copy including the first (the v1 rule). Kept only
+    #                     so the two rules can be compared.
+    # The data must be in time order for "earlier" to be correct.
+    assert df.index.is_monotonic_increasing, "messages must be sorted by time"
     df["vib_repeated"] = False
-    df.loc[present, "vib_repeated"] = df.loc[present, columns].duplicated(keep=False)
+    df.loc[present, "vib_repeated"] = df.loc[present, columns].duplicated(keep="first")
+    df["vib_repeated_any"] = False
+    df.loc[present, "vib_repeated_any"] = df.loc[present, columns].duplicated(keep=False)
 
     kurtosis = df[[f"accel_{a}_kurtosis" for a in AXES]].max(axis=1)
     df["vib_review_spike"] = present & (kurtosis > cfg["review_kurtosis_above"])

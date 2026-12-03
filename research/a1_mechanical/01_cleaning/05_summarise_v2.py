@@ -13,7 +13,7 @@ TEMP_FLAGS = {
 }
 VIB_FLAGS = {
     "vib_missing": "Missing",
-    "vib_repeated": "Repeated feature set",
+    "vib_repeated": "Repeat of an earlier message (first copy kept)",
     "vib_bad_gravity": "Gravity outside range",
 }
 REVIEW_FLAGS = {
@@ -43,6 +43,8 @@ def compare(main_df: pd.DataFrame) -> list:
         f"- Newly passing in v2: {int(gained.sum()):,}",
         f"- Passing in v1 but not v2: {int(lost.sum()):,} (should be 0 for this change)",
         f"- Newly passing that are also flagged spiky: {int((gained & main_df['vib_review_spike']).sum()):,}",
+        f"- First copies of repeated sets (v1 rejected them, v2 does not): {int((main_df['vib_repeated_any'] & ~main_df['vib_repeated']).sum()):,}",
+        f"- First copies that now pass all vibration checks: {int((gained & main_df['vib_repeated_any']).sum()):,}",
     ]
 
 
@@ -58,7 +60,7 @@ def main() -> None:
 
     both = main_df["use_vibration"] & main_df["use_temperature"]
     out = [
-        "# Step 1b: cleaning summary, rules v2 (change 1 of 5)",
+        "# Step 1b: cleaning summary, rules v2 (changes 1 and 2 of 5)",
         "",
         f"- All messages: {len(df):,}",
         f"- Main period (from {settings['main_period_start_local']} local): {n:,}",
