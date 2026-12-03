@@ -8,9 +8,15 @@ Why these features:
   * For each feature measured on every axis, the three values are sorted
     (largest, middle, smallest). Sorting gives the same result for any axis order.
   * Total features add the three axes together, which is also independent of order.
-  * mean, rms, rss, ss and variance are left out. mean/rms/rss/ss contain gravity,
-    which depends on how the sensor is mounted, not on the pump. variance and ss
-    only repeat std and rms.
+  * Left out: mean, rms, rss, ss, shape_factor, impulse_factor, crest_factor.
+    The firmware computes all of these from the raw signal, which still contains
+    gravity (about 0.83 g on one axis). Gravity depends on how the sensor is
+    mounted and drifts slowly over the weeks (see CLEANING_METHOD.md), not on the
+    pump. In quiet windows shape factor is about 1.0 because gravity dominates.
+    variance only repeats std.
+  * Kept: std, skewness, kurtosis and the three band energies. The firmware removes
+    the mean before these are calculated (std, skewness, kurtosis use (x - mean);
+    the band energies use a mean-removed signal).
   * Temperature, AE, current and microphone are left out (see settings_v2.json).
 """
 import numpy as np
@@ -18,8 +24,8 @@ import pandas as pd
 
 from common import AXES, FLAGGED_V2_FILE, MODEL_TABLE_V2_FILE
 
-SORTED_FEATURES = ["std", "skewness", "kurtosis", "crest_factor", "impulse_factor",
-                   "shape_factor", "band_low_energy", "band_mid_energy", "band_high_energy"]
+SORTED_FEATURES = ["std", "skewness", "kurtosis",
+                   "band_low_energy", "band_mid_energy", "band_high_energy"]
 TOTAL_FEATURES = {"total_std": "std", "total_band_low": "band_low_energy",
                   "total_band_mid": "band_mid_energy", "total_band_high": "band_high_energy"}
 
