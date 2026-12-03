@@ -1,0 +1,24 @@
+{
+  "rules_version": "v2 (change 1 of 5: kurtosis spikes are review-only)",
+  "input_file": "a1_mech.csv.gz",
+  "input_sha256": "781a3eed7d0e7728597a0d0f378847d59290bfcd68953496cac5793a800f4d88",
+  "local_utc_offset_hours": 5.5,
+  "main_period_start_local": "2026-11-02 00:00:00",
+  "temperature": {
+    "plausible_min_c": 10.0,
+    "plausible_max_c": 80.0,
+    "sensor_limit_low_c": -54.0,
+    "sensor_limit_high_c": 124.0,
+    "power_on_value_c": 85.0,
+    "jump_window": "10min",
+    "jump_min_neighbours": 5,
+    "jump_threshold_c": 5.0
+  },
+  "vibration": {
+    "gravity_min_g": 0.75,
+    "gravity_max_g": 0.92,
+    "review_low_std_below_g": 0.005,
+    "review_high_std_above_g": 1.0,
+    "review_kurtosis_above": 50.0
+  }
+}
