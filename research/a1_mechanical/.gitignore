@@ -4,3 +4,4 @@ data/*
 *.csv.gz
 *.pkl
 *.joblib
+.venv/
