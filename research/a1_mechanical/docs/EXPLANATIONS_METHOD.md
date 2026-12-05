@@ -83,7 +83,7 @@ What this does not support:
 "For each Isolation Forest alarm, LIME [3] produced a local linear explanation of the anomaly score (median R squared 0.79). The named features were band-energy features, and the alarmed windows had large energy in all bands (band-energy features correlate with a median Spearman rho of 0.88). A threshold on a single feature, total_band_mid, reproduced 73 of 91 training, 26 of 28 tuning and 10 of 15 test alarms of the forest, so on this data the forest behaves largely as an energy-size detector. It also raised 25 alarms the threshold did not, mostly with very large low-band energy; their usefulness could not be judged because no fault is in the data. Explanations describe the model's score, not the condition of the pump."
 
 ## 10. References
-[3] Ribeiro, Singh, Guestrin (2016), "Why Should I Trust You?": Explaining the Predictions of Any Classifier, KDD. **DOI not checked in this session. Verify before using.**
+[3] Ribeiro MT, Singh S, Guestrin C. "Why Should I Trust You?": Explaining the Predictions of Any Classifier. Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining, 2016. https://doi.org/10.1145/2939672.2939778 (record checked at Crossref on 2026-12-06: title, authors, year match, no retraction notice; the paper itself was not read for this report)
 Also: Gawde et al., named in the Implementation Plan as the LIME reference, not re-read here.
 
 ## 11. Reproduce
