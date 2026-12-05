@@ -61,7 +61,7 @@ The environment (operating system, processor, Python, numpy and scikit-learn ver
 
 ## 5. Results
 
-The numbers in 5.1 to 5.3 do not depend on the computer. The timings in 5.4 are from the cloud computer used to test the script; the numbers on your computer will differ, and that is expected.
+The numbers in 5.1 to 5.3 do not depend on the computer, and the author's run (Windows 11, Intel, Python 3.13.3, numpy 2.5.5, scikit-learn 1.9.1) gave the same values as the test run on a second computer (Linux, x86-64, Python 3.13) for all of them. The timings in 5.4 are from the author's computer. A different computer gives different timings: the same script on the second computer gave about half these times.
 
 ### 5.1 Size
 
@@ -94,30 +94,32 @@ The arrays hold the model. This does not show that the model runs on the ESP32.
 
 Every tree stops at its depth limit of 8 for nearly every window, so one forest needs 800 comparisons, 100 leaf lookups, a sum and one power. The depth limit follows from the default of 256 samples per tree (ceil of log2 of 256 is 8).
 
-### 5.4 Timing on the test computer (Linux, x86-64 cloud machine, Python 3.13, scikit-learn 1.9.1)
+### 5.4 Timing on the author's computer (Windows 11, Intel64 Family 6 Model 186, Python 3.13.3, scikit-learn 1.9.1)
 
-| Step | Median | 99th percentile | Maximum |
-|---|---:|---:|---:|
-| Tier 0 gate (Python) | 109 ns | 197 ns | 1.4 µs |
-| Score, one forest, scikit-learn call | 3.50 ms | 5.52 ms | 5.58 ms |
-| Score, five forests, scikit-learn calls | 18.01 ms | 25.43 ms | 65.78 ms |
-| Score, one forest, pure Python walk | 49.7 µs | 80.5 µs | 122.7 µs |
-| Score, five forests, pure Python walk | 266.0 µs | 490.1 µs | 828.1 µs |
-| Five forests, numpy batch of 6,111 windows | 32.6 µs per window (average) | | |
+| Step | Median | 95th percentile | 99th percentile | Maximum |
+|---|---:|---:|---:|---:|
+| Tier 0 gate (Python) | 300 ns | 400 ns | 500 ns | 3.6 µs |
+| Score, one forest, scikit-learn call | 6.59 ms | 12.53 ms | 14.87 ms | 22.03 ms |
+| Score, five forests, scikit-learn calls | 36.24 ms | 67.76 ms | 88.13 ms | 117.28 ms |
+| Score, one forest, pure Python walk | 105.8 µs | 153.6 µs | 175.6 µs | 253.1 µs |
+| Score, five forests, pure Python walk | 491.1 µs | 680.5 µs | 956.8 µs | 1.18 ms |
+| Five forests, numpy batch of 6,111 windows | 94.2 µs per window (average) | | | |
+
+The spread between the median and the 99th percentile is large for the scikit-learn calls (6.6 ms to 14.9 ms for one forest), which fits a computer running other work at the same time. This was not investigated.
 
 ## 6. What the results support
 
 1. The model is small. One forest is about 50 kB in a compact layout, and a scorer on the exported arrays reproduces scikit-learn's scores to 1e-13 and changes no alarm decision with float32 thresholds (status A).
 2. Scoring one window needs 800 comparisons for one forest, 4,000 for five. This count is the same on any computer (status A).
-3. The Tier 0 gate costs three squares, one sum and one comparison, which was about 0.1 µs in Python on the test computer (status B).
-4. The scikit-learn call takes 3.5 ms per forest per window, and the same model scored through plain arrays in Python takes about 50 µs. The difference shows that most of the scikit-learn time is call overhead, not model evaluation (status B).
+3. The Tier 0 gate costs three squares, one sum and one comparison, which was about 0.3 µs in Python on the author's computer (status B).
+4. The scikit-learn call takes 6.6 ms per forest per window, and the same model scored through plain arrays in Python takes about 106 µs. The difference shows that most of the scikit-learn time is call overhead, not model evaluation (status B).
 
 ## 7. What the results do not support
 
 - They do not give a latency for the ESP32. A time in Python on a computer cannot be quoted as the device's trigger latency, and it cannot be compared with the 8 ms to 20 ms figures of the proposal as if it were.
 - They do not give the time of the feature pass (the statistics and the FFTs), which is the larger part of any sensor-to-trigger time. The firmware measures it itself; the value is not in the export.
 - They do not show that the model runs on the ESP32. No Isolation Forest code exists in the firmware read for this report.
-- The scikit-learn times (18 ms for five forests) are close to the benchmark by coincidence of overhead. They must not be presented as a result against it.
+- The scikit-learn times (36 ms for five forests) are dominated by call overhead. They must not be presented as a result against the benchmark.
 - Timing on one computer, with one process and a warm cache, says little about the worst case on a loaded device. The maximum values are single slow calls and are not bounds.
 
 ## 8. Open problems
@@ -130,7 +132,7 @@ Every tree stops at its depth limit of 8 for nearly every window, so one forest 
 
 ## 9. Wording for the thesis
 
-The trained Isolation Forest (100 trees, 256 samples per tree) has about 6,000 nodes, about 50 kB in a compact array layout, and an array-based scorer reproduces the library's scores to 1e-13 with no change in alarm decisions at float32 precision. Scoring one window needs 800 threshold comparisons for one forest and 4,000 for the five forests used in the experiments. On a computer running Python, the cheap Tier 0 gate took about 0.1 µs and scoring one forest through plain arrays about 50 µs. These are not device timings. The latency of the ESP32 for feature extraction and scoring was not measured in this study, and no comparison with latency figures from the literature is made.
+The trained Isolation Forest (100 trees, 256 samples per tree) has about 6,000 nodes, about 50 kB in a compact array layout, and an array-based scorer reproduces the library's scores to 1e-13 with no change in alarm decisions at float32 precision. Scoring one window needs 800 threshold comparisons for one forest and 4,000 for the five forests used in the experiments. On a computer running Python, the cheap Tier 0 gate took about 0.3 µs and scoring one forest through plain arrays about 106 µs. These are not device timings. The latency of the ESP32 for feature extraction and scoring was not measured in this study, and no comparison with latency figures from the literature is made.
 
 ## References
 
