@@ -1,6 +1,6 @@
 # A1 Data cleaning method and evidence
 
-Version: rules v1 (reviewed 2026-11-30) and rules v2 (implemented and run 2026-12-03)
+Version: rules v1 (reviewed 2026-11-30), rules v2 (implemented and run 2026-12-03) and regimes (section 9.4, run 2026-12-05, limits from training days only)
 Status: Exploratory. v2 is the rule set used for step 2. It still has open problems (section 10), and passing it does not make the data validated.
 
 ## 1. How to read this report
@@ -318,6 +318,90 @@ Two explanations fit and the data cannot separate them: the pump was not running
 
 The state is present in training: 1,538 passed training messages (19.6%) are in it.
 
+### 9.4 Vibration regimes and a baseline for one regime (step 2b)
+
+Status: D (declared design choice, with a sensitivity analysis). Script: `research/a1_mechanical/02_isolation_forest/02_regime_baselines.py`. Output: `results/regimes_summary.md` in the same folder.
+
+Why: sections 9.2 and 9.3 show that the passed data contain very different vibration levels. A single model of "normal" over all of them did not respond to a uniform increase in vibration amplitude (step 3: 3.3% alarms at x10 outside the very low state, 0.0% inside it). The regimes are an attempt to define normal separately for each level, using only the data already collected.
+
+Method:
+1. Take main-period messages that are not missing and not repeats, from the **training days only** (19,667 of 32,656).
+2. Compute the density of log10(largest axis std) with a Gaussian kernel and Scott's rule for the bandwidth.
+3. Use the first three density valleys as the limits: 0.0059 g, 0.0098 g and 0.0360 g. Later valleys (0.2661 g, 1.4178 g) are not used, so the loud range stays one group (design choice).
+4. R0: below 0.0059 g. R1: 0.0059 to 0.0098 g. R2: 0.0098 to 0.0360 g. R3: above 0.0360 g.
+
+The regimes describe sensor readings. They are not pump states: no pump log exists.
+
+History of this step (kept as a record). The first version took the limits from all 32,656 main-period messages, test days included. That let test-day data shape the limits, so it was replaced. The first version gave two limits, 0.0060 g and 0.0340 g, and a baseline for the range between them. Re-deriving the limits from training days only gave the same first limit (0.0059 g against 0.0060 g) but a different second limit (0.0098 g against 0.0340 g); the old second limit appears as the third valley (0.0360 g). Neither boundary can be dropped without a reason, so both are kept and the step now has four regimes. This choice was made after seeing the instability, and is declared as such.
+
+Sensitivity of the first valleys to the kernel bandwidth (decades of log10 std), training days only:
+
+| Bandwidth | Valley 1 (g) | Valley 2 (g) | Valley 3 (g) |
+|---|---:|---:|---:|
+| Scott's rule (used) | 0.0059 | 0.0098 | 0.0360 |
+| 0.05 | 0.0052 | 0.0104 | 0.0306 |
+| 0.08 | 0.0054 | 0.0106 | 0.0335 |
+| 0.12 | 0.0061 | 0.0368 | 0.2607 |
+
+The first limit is stable across bandwidths (0.0052 to 0.0061 g) and across the data used (0.0053 to 0.0060 g). Between 0.006 g and 0.04 g the density has two shallow valleys, near 0.01 g and near 0.035 g, and whether the second or the third valley is found depends on the bandwidth and the data. The limits at 0.0098 g and 0.0360 g are therefore choices, not measured boundaries.
+
+Independent check (not used by any model): the microphone spectral centroid, split by Otsu's method at 1,220 Hz. All main-period messages are used for this check, because it does not define a limit.
+
+| Regime | Messages | Share with a low centroid |
+|---|---:|---:|
+| R0 | 5,534 | 97.5% |
+| R1 | 2,368 | 0.8% |
+| R2 | 3,988 | 1.1% |
+| R3 | 20,766 | 23.2% |
+
+The microphone separates R0 (97.5%) from the band between 0.0059 g and 0.0360 g (about 1%). It does not separate R1 from R2 (0.8% and 1.1%), so it gives no support for the limit at 0.0098 g. R3 is mixed (23.2%), so the microphone does not confirm R3 as one homogeneous group.
+
+Passed messages by regime and split (train, tune and test as in section 7.6):
+
+| Regime | Train | Tune | Test | Baseline model? |
+|---|---:|---:|---:|---|
+| R0 | 1,542 | 12 | 3,966 | no |
+| R1 | 674 | 950 | 672 | no |
+| R2 | 1,261 | 1,443 | 1,240 | yes |
+| R3 | 4,362 | 338 | 233 | no |
+
+Rule: a regime gets its own baseline only with at least 1,000 passed messages in both tune and test. Only R2 qualifies. R1 is just below the rule in tune and test, R0 has almost no tune data, and R3 has almost no test data, so these cannot be evaluated on held-out days. The tune and test counts decide which regimes are modelled; the distributions of those days do not enter the limits.
+
+Median largest axis std of passed messages (g): R0 0.0035, 0.0036, 0.0035 (train, tune, test); R1 0.0076, 0.0087, 0.0083; R2 0.0160, 0.0119, 0.0121; R3 0.1438, 0.2153, 0.1707.
+
+Regime changes: 7,126 of 32,650 consecutive message pairs (gap up to 35 s) change regime (21.83%). The regimes are not stable states over time.
+
+Baseline for R2 (Isolation Forest as in step 2, same settings, trained on R2 training messages only; threshold = 99th percentile of R2 tune scores = 0.5179):
+
+| Group | Messages | Alarm rate |
+|---|---:|---:|
+| train | 1,261 | 4.60% |
+| tune | 1,443 | 1.04% |
+| test | 1,240 | 2.74% |
+
+The tune rate is about 1% by construction. The test rate is 2.74%. The training rate (4.60%) is higher than the target, so R2 training windows score higher than R2 tune windows. Per-day alarm rates for days with at least 50 R2 messages range from 0.0% to 6.1% (train days 5.9%, 6.0%, 6.1%, 3.8%, 0.0%; tune days 6.0%, 0.5%, 0.6%; test days 24 and 25 November 2.0% and 1.8%). The cause of the day-to-day variation was not tested. Almost all R2 test messages (1,229 of 1,240) come from two days, 24 and 25 November.
+
+Response to a uniform increase of the AC part of every axis (the only exactly defined disturbance, as in step 3), on R2 test messages (n = 1,240):
+
+| k | R2 baseline alarms | Left R2 (above upper limit) | Step 2 model, same messages |
+|---:|---:|---:|---:|
+| 1.0 | 2.7% | 0.0% | 0.0% |
+| 1.25 | 2.7% | 1.5% | 0.0% |
+| 1.5 | 9.0% | 1.9% | 0.0% |
+| 2.0 | 100.0% | 2.6% | 0.0% |
+| 3.0 | 100.0% | 53.2% | 0.0% |
+| 5.0 | 100.0% | 100.0% | 0.0% |
+| 10.0 | 100.0% | 100.0% | 0.0% |
+
+What this supports: with a narrow definition of normal, an increase of 2 times is detected on this data, and the all-regime model does not detect it. The alarm at k = 2 comes from the model inside R2 (only 2.6% of messages have left R2 at that k), not from a change of regime.
+
+What it does not support:
+- It does not show detection of any real fault. The disturbance is artificial and exact.
+- The factor at which detection starts depends on how the regime is drawn. The first version (one regime from 0.0060 g to 0.0340 g) detected 99.7% at k = 1.5. The present R2 (0.0098 g to 0.0360 g) detects 9.0% at k = 1.5 and 100.0% at k = 2. Both detect a factor between 1.5 and 2, and both detect nothing in the all-regime model, but the exact factor is not a stable property of the data.
+- The jump from a low rate to 100% is sharp. A possible reason is that the R2 test windows are tightly clustered, so a uniform scaling moves nearly all of them together. This is a hypothesis and was not tested.
+- The false alarm rate varies by day, so R2 is not one steady baseline.
+- R0, R1 and R3 have no baseline, so 12,749 of the 16,693 passed messages (76.4%) are not covered by any regime baseline.
+
 ## 10. Open problems
 
 1. Cause of the axis rotation and how many windows outside quiet ones are affected (4.4).
@@ -328,12 +412,15 @@ The state is present in training: 1,538 passed training messages (19.6%) are in 
 6. Whether the first copy of a repeated run is valid (7.2).
 7. Raw captures from the Pi, if any exist, were not accessible; they could test items 1, 2 and 5 directly.
 8. Replace the two kurtosis summaries [5][6] with the primary papers, and check [7] against the official MPU-6050 datasheet.
-
-A research method will still contain design choices. Each one must be stated before final testing, given a reason, and checked for sensitivity. Where evidence is missing, say so.
+9. The regime limits (9.4) are now derived from training days only. The tune and test counts still decide which regimes are modelled. The choice of three limits was made after the second boundary proved unstable, and is a declared design choice.
+10. The limits at 0.0098 g and 0.0360 g depend on the kernel bandwidth and on the data used (9.4). The microphone does not support the boundary at 0.0098 g.
+11. R0, R1 and R3 have no baseline because they lack held-out data (R1 narrowly). Their behaviour is not evaluated.
+12. The regimes are descriptions of the sensor readings. Whether they correspond to pump states (off, idle, running) cannot be determined without a pump log or raw captures.
+13. The factor at which the R2 baseline reacts (about 2) differs from the first version (about 1.5), so the factor is not a stable property of the data.
 
 ## 11. Wording for the thesis
 
-Data cleaning used exploratory screening rules developed after inspection of the field export. Several limits lack independent justification and are reported as design choices with sensitivity analyses. The rules label records without altering sensor values. Passing them does not establish sensor accuracy, pump operation or pump health. An apparent rotation of accelerometer axis values was identified and its cause has not been confirmed; model features were built to be independent of axis order. The gravity check follows a slow drift in the accelerometer's average reading whose cause is unknown. The training data are screened and presumed normal; no pump state log or fault label was available.
+Data cleaning used exploratory screening rules developed after inspection of the field export. Several limits lack independent justification and are reported as design choices with sensitivity analyses. The rules label records without altering sensor values. Passing them does not establish sensor accuracy, pump operation or pump health. An apparent rotation of accelerometer axis values was identified and its cause has not been confirmed; model features were built to be independent of axis order. The gravity check follows a slow drift in the accelerometer's average reading whose cause is unknown. The training data are screened and presumed normal; no pump state log or fault label was available. Because normal could not be defined from a pump state, four vibration regimes were derived, from training days only, from the density of the largest axis standard deviation, checked against the microphone centroid, and a separate baseline was fitted for the one regime with enough held-out data. The regimes describe sensor readings, not pump states, and the response of the baseline was tested only against an artificial amplitude increase.
 
 ## References
 

@@ -1,7 +1,7 @@
 """Step 2: Isolation Forest on vibration features (no labels are used).
 
 Design (all fixed BEFORE looking at any result; see the choices list below):
-  * Input     : the model table from cleaning v2 (31 vibration features).
+  * Input     : the model table from cleaning v2 (22 vibration features).
   * Train     : rows of the 'train' split only.
   * Settings  : scikit-learn defaults (100 trees, max_samples 'auto' = 256).
                 Nothing is tuned, because there are no labels to tune against.
