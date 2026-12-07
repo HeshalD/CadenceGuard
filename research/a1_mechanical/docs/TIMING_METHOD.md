@@ -148,4 +148,4 @@ From `research/a1_mechanical/05_timing` with the project environment (`scikit-le
 ..\..\..\.venv\Scripts\python 01_timing_and_model_size.py
 ```
 
-Expected on any computer: five forests with about 6,000 to 6,500 nodes each (seed 0: 6,516), deepest leaf 8, one forest about 52 kB; equivalence differences below 1e-12; 0 alarm decisions changed; 800 comparisons for one forest. The timings will differ. The output is `results/summary.md`; it needs `a1_model_table_v2.csv.gz`.
+Expected on any computer: five forests with about 6,000 to 6,500 nodes each (seed 0: 6,516), deepest leaf 8, one forest about 52 kB; equivalence differences below 1e-12; 0 alarm decisions changed; 800 comparisons for one forest. The timings will differ. The output is `results/summary.md`; it needs `a1_model_table_v2.csv.gz`.s
